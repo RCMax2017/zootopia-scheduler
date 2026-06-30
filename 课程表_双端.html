@@ -1,0 +1,3122 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>🦊🐰 疯狂课程表 · Zootopia Scheduler</title>
+<style>
+/* ============================================================
+   CSS Custom Properties & Reset
+   ============================================================ */
+:root {
+  --orange: #FF8C00;      /* Nick Wilde 🦊 */
+  --orange-light: #FFB347;
+  --orange-bg: #FFF3E0;
+  --blue: #4A90D9;        /* Judy Hopps 🐰 */
+  --blue-light: #7AB8F5;
+  --blue-bg: #E8F4FD;
+  --green: #52C41A;       /* Nature 🌿 */
+  --green-light: #73D13D;
+  --green-bg: #F0FFF0;
+  --gold: #FFD700;        /* Stars ⭐ */
+  --gold-light: #FFED4A;
+  --red: #FF4D4F;
+  --red-light: #FF7875;
+  --bg: #FFF8F0;
+  --card: #FFFFFF;
+  --card-shadow: 0 4px 20px rgba(0,0,0,0.06);
+  --text: #2C3E50;
+  --text-secondary: #7F8C8D;
+  --radius: 20px;
+  --radius-sm: 12px;
+  --font: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif;
+  --transition: 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow-x: hidden;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ============================================================
+   Background decoration
+   ============================================================ */
+body::before {
+  content: '';
+  position: fixed;
+  top: -120px; right: -80px;
+  width: 300px; height: 300px;
+  background: radial-gradient(circle, var(--orange-bg) 0%, transparent 70%);
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 0;
+}
+body::after {
+  content: '';
+  position: fixed;
+  bottom: -100px; left: -60px;
+  width: 260px; height: 260px;
+  background: radial-gradient(circle, var(--blue-bg) 0%, transparent 70%);
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ============================================================
+   App Container
+   ============================================================ */
+.app {
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 12px 16px 100px;
+  position: relative;
+  z-index: 1;
+}
+
+/* ============================================================
+   Header
+   ============================================================ */
+.header {
+  text-align: center;
+  padding: 18px 0 10px;
+}
+.header h1 {
+  font-size: 1.7rem;
+  font-weight: 800;
+  background: linear-gradient(135deg, var(--orange) 0%, var(--blue) 50%, var(--green) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  letter-spacing: 0.5px;
+}
+.header .subtitle {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+
+/* ============================================================
+   Mode Switcher
+   ============================================================ */
+.mode-switch {
+  display: flex;
+  background: var(--card);
+  border-radius: 30px;
+  padding: 4px;
+  box-shadow: var(--card-shadow);
+  margin: 8px 0 16px;
+  position: relative;
+}
+.mode-switch button {
+  flex: 1;
+  padding: 10px 16px;
+  border: none;
+  border-radius: 26px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: var(--transition);
+  background: transparent;
+  color: var(--text-secondary);
+  position: relative;
+  z-index: 1;
+  font-family: var(--font);
+}
+.mode-switch button.active {
+  background: var(--orange);
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(255,140,0,0.35);
+}
+.mode-switch button .emoji { font-size: 1.1rem; margin-right: 4px; }
+
+/* ============================================================
+   Cards
+   ============================================================ */
+.card {
+  background: var(--card);
+  border-radius: var(--radius);
+  padding: 18px;
+  margin-bottom: 14px;
+  box-shadow: var(--card-shadow);
+  transition: var(--transition);
+}
+.card-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.card-header .icon {
+  font-size: 1.8rem;
+  width: 42px; height: 42px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 14px;
+  flex-shrink: 0;
+}
+.card-header .icon.orange { background: var(--orange-bg); }
+.card-header .icon.blue { background: var(--blue-bg); }
+.card-header .icon.green { background: var(--green-bg); }
+.card-header .title {
+  font-weight: 700;
+  font-size: 1rem;
+  flex: 1;
+}
+.card-header .badge {
+  font-size: 0.75rem;
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.badge-orange { background: var(--orange-bg); color: var(--orange); }
+.badge-blue { background: var(--blue-bg); color: var(--blue); }
+.badge-green { background: var(--green-bg); color: var(--green); }
+.badge-gold { background: #FFF9E6; color: #B8860B; }
+.badge-purple { background: #F3E8FF; color: #7C3AED; }
+
+/* ============================================================
+   Today Section (Child Mode)
+   ============================================================ */
+.today-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px;
+  background: linear-gradient(135deg, var(--blue), var(--blue-light));
+  border-radius: var(--radius);
+  color: #fff;
+  margin-bottom: 16px;
+  box-shadow: 0 4px 16px rgba(74,144,217,0.3);
+}
+.today-bar .date-info { font-weight: 700; font-size: 1.05rem; }
+.today-bar .day-name { font-size: 1.6rem; font-weight: 800; }
+.today-bar .streak-badge {
+  background: rgba(255,255,255,0.25);
+  padding: 6px 14px;
+  border-radius: 20px;
+  font-weight: 700;
+  font-size: 0.9rem;
+  backdrop-filter: blur(4px);
+}
+
+/* ============================================================
+   Course Card (Child Mode)
+   ============================================================ */
+.course-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: var(--card);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin-bottom: 10px;
+  box-shadow: var(--card-shadow);
+  transition: var(--transition);
+  border-left: 5px solid transparent;
+  position: relative;
+  overflow: hidden;
+}
+.course-card.checked-in {
+  border-left-color: var(--green);
+  background: linear-gradient(135deg, #fff 0%, var(--green-bg) 100%);
+}
+.course-card .course-emoji {
+  font-size: 2.2rem;
+  width: 50px; height: 50px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.course-card .course-emoji.bg-orange { background: var(--orange-bg); }
+.course-card .course-emoji.bg-blue { background: var(--blue-bg); }
+.course-card .course-emoji.bg-green { background: var(--green-bg); }
+.course-card .course-info { flex: 1; min-width: 0; }
+.course-card .course-name { font-weight: 700; font-size: 1rem; }
+.course-card .course-meta {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  margin-top: 2px;
+  display: flex; gap: 8px; align-items: center;
+}
+.course-card .course-points {
+  font-size: 0.8rem;
+  color: var(--gold);
+  font-weight: 700;
+}
+.course-card .checkin-btn {
+  padding: 10px 18px;
+  border: none;
+  border-radius: 25px;
+  font-weight: 700;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: var(--transition);
+  font-family: var(--font);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.checkin-btn.ready {
+  background: var(--orange);
+  color: #fff;
+  box-shadow: 0 3px 12px rgba(255,140,0,0.35);
+}
+.checkin-btn.ready:active { transform: scale(0.95); }
+.checkin-btn.done {
+  background: var(--green-bg);
+  color: var(--green);
+  cursor: default;
+}
+.checkin-btn.locked {
+  background: #f0f0f0;
+  color: #bbb;
+  cursor: not-allowed;
+}
+
+/* ============================================================
+   Empty State
+   ============================================================ */
+.empty-state {
+  text-align: center;
+  padding: 30px 20px;
+  color: var(--text-secondary);
+}
+.empty-state .emoji { font-size: 3rem; display: block; margin-bottom: 8px; }
+.empty-state .text { font-size: 0.95rem; }
+
+/* ============================================================
+   Week View
+   ============================================================ */
+.week-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  margin-top: 6px;
+}
+.week-day {
+  text-align: center;
+  padding: 8px 2px;
+  border-radius: var(--radius-sm);
+  font-size: 0.75rem;
+  cursor: pointer;
+  transition: var(--transition);
+  position: relative;
+}
+.week-day .dow { font-weight: 700; margin-bottom: 2px; }
+.week-day .date-num {
+  display: inline-flex;
+  align-items: center; justify-content: center;
+  width: 28px; height: 28px;
+  border-radius: 50%;
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+.week-day.today .date-num {
+  background: var(--orange);
+  color: #fff;
+}
+.week-day.has-courses::after {
+  content: '';
+  display: block;
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--blue);
+  margin: 2px auto 0;
+}
+.week-day.today.has-courses::after { background: var(--orange); }
+.week-day .course-dots {
+  display: flex; gap: 2px; justify-content: center; margin-top: 2px;
+}
+.week-day .dot {
+  width: 5px; height: 5px;
+  border-radius: 50%;
+}
+.dot-orange { background: var(--orange); }
+.dot-blue { background: var(--blue); }
+.dot-green { background: var(--green); }
+
+/* ============================================================
+   Points & Stats Display
+   ============================================================ */
+.stats-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.stat-card {
+  background: var(--card);
+  border-radius: var(--radius);
+  padding: 14px;
+  text-align: center;
+  box-shadow: var(--card-shadow);
+}
+.stat-card .stat-icon { font-size: 1.8rem; }
+.stat-card .stat-value { font-size: 1.8rem; font-weight: 800; margin: 4px 0; }
+.stat-card .stat-label { font-size: 0.78rem; color: var(--text-secondary); }
+.stat-card.gold { background: linear-gradient(135deg, #FFF9E6, #FFF3CD); }
+.stat-card.fire { background: linear-gradient(135deg, #FFF0F0, #FFE4E1); }
+.stat-card.shop {
+  background: linear-gradient(135deg, #E8F5E9, #F1F8E9);
+  cursor: pointer;
+  transition: transform 0.15s;
+}
+.stat-card.shop:active { transform: scale(0.95); }
+
+/* ============================================================
+   Celebration Overlay
+   ============================================================ */
+.celebration-overlay {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  animation: fadeIn 0.3s ease;
+}
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+.celebration-card {
+  background: #fff;
+  border-radius: 24px;
+  padding: 30px 24px;
+  text-align: center;
+  max-width: 340px;
+  width: 90%;
+  animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+}
+@keyframes popIn {
+  from { transform: scale(0.5); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+.celebration-card .celeb-emoji {
+  font-size: 4rem;
+  animation: bounce 0.6s ease infinite alternate;
+}
+@keyframes bounce {
+  from { transform: translateY(0); }
+  to { transform: translateY(-15px); }
+}
+.celebration-card .celeb-title {
+  font-size: 1.4rem;
+  font-weight: 800;
+  color: var(--orange);
+  margin: 8px 0 4px;
+}
+.celebration-card .celeb-msg {
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+  margin-bottom: 6px;
+}
+.celebration-card .celeb-points {
+  font-size: 2.5rem;
+  font-weight: 800;
+  color: var(--gold);
+  margin: 8px 0;
+}
+.celebration-card .celeb-close {
+  margin-top: 14px;
+  padding: 10px 32px;
+  border: none;
+  border-radius: 25px;
+  background: var(--orange);
+  color: #fff;
+  font-weight: 700;
+  font-size: 1rem;
+  cursor: pointer;
+  font-family: var(--font);
+}
+
+/* ============================================================
+   Confetti
+   ============================================================ */
+.confetti-container {
+  position: fixed;
+  top: 0; left: 0; width: 100%; height: 100%;
+  pointer-events: none;
+  z-index: 999;
+}
+.confetti-piece {
+  position: absolute;
+  width: 12px; height: 12px;
+  border-radius: 3px;
+  animation: fall linear forwards;
+}
+@keyframes fall {
+  0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+  100% { transform: translateY(105vh) rotate(720deg); opacity: 0; }
+}
+
+/* ============================================================
+   Parent Mode: Tabs
+   ============================================================ */
+.parent-tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 14px;
+}
+.parent-tabs button {
+  flex: 1;
+  padding: 8px 4px;
+  border: 2px solid #eee;
+  border-radius: 25px;
+  background: #fff;
+  font-weight: 600;
+  font-size: 0.75rem;
+  cursor: pointer;
+  transition: var(--transition);
+  font-family: var(--font);
+}
+.parent-tabs button.active {
+  border-color: var(--blue);
+  background: var(--blue-bg);
+  color: var(--blue);
+}
+
+/* ============================================================
+   Parent Mode: Course Group Cards
+   ============================================================ */
+.course-group-list {
+  max-height: 55vh;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 8px;
+}
+.course-group-card {
+  background: var(--card);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin-bottom: 12px;
+  box-shadow: var(--card-shadow);
+  transition: var(--transition);
+  border-left: 5px solid transparent;
+  position: relative;
+}
+.course-group-card:active { transform: scale(0.985); }
+.course-group-card.type-fixed { border-left-color: var(--orange); }
+.course-group-card.type-flexible { border-left-color: var(--blue); }
+.course-group-card .cgc-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 6px;
+}
+.course-group-card .cgc-emoji {
+  font-size: 2rem;
+  width: 48px; height: 48px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 14px;
+  flex-shrink: 0;
+}
+.course-group-card .cgc-emoji.bg-orange { background: var(--orange-bg); }
+.course-group-card .cgc-emoji.bg-blue { background: var(--blue-bg); }
+.course-group-card .cgc-emoji.bg-green { background: var(--green-bg); }
+.course-group-card .cgc-info { flex: 1; min-width: 0; }
+.course-group-card .cgc-name {
+  font-weight: 700;
+  font-size: 1rem;
+  display: flex; align-items: center; gap: 8px;
+  flex-wrap: wrap;
+}
+.course-group-card .cgc-schedule {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  margin-top: 3px;
+  line-height: 1.4;
+}
+.course-group-card .cgc-meta {
+  display: flex; gap: 14px; align-items: center;
+  margin-top: 6px;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  flex-wrap: wrap;
+}
+.course-group-card .cgc-meta span {
+  display: inline-flex; align-items: center; gap: 3px;
+}
+.course-group-card .cgc-actions {
+  display: flex; gap: 8px;
+  margin-top: 8px;
+  justify-content: flex-end;
+}
+.course-group-card .cgc-actions button {
+  padding: 6px 14px;
+  border: none;
+  border-radius: 20px;
+  font-weight: 600;
+  font-size: 0.8rem;
+  cursor: pointer;
+  font-family: var(--font);
+  transition: var(--transition);
+  display: inline-flex; align-items: center; gap: 4px;
+}
+.cgc-btn-edit { background: var(--blue-bg); color: var(--blue); }
+.cgc-btn-delete { background: #FFF0F0; color: var(--red); }
+.cgc-btn-edit:active, .cgc-btn-delete:active { transform: scale(0.93); }
+
+/* ============================================================
+   Day Multi-Select Toggles
+   ============================================================ */
+.day-toggles {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.day-toggle {
+  flex: 0 0 auto;
+  padding: 8px 10px;
+  border: 2px solid #eee;
+  border-radius: 22px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: var(--transition);
+  background: #fff;
+  color: var(--text-secondary);
+  font-family: var(--font);
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.day-toggle.selected {
+  border-color: var(--blue);
+  background: var(--blue-bg);
+  color: var(--blue);
+}
+
+/* ============================================================
+   Week Type Selector
+   ============================================================ */
+.week-type-selector {
+  display: flex;
+  gap: 4px;
+}
+.week-type-opt {
+  flex: 1;
+  padding: 8px 6px;
+  border: 2px solid #eee;
+  border-radius: 22px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: var(--transition);
+  background: #fff;
+  color: var(--text-secondary);
+  text-align: center;
+  font-family: var(--font);
+  user-select: none;
+}
+.week-type-opt.selected {
+  border-color: var(--green);
+  background: var(--green-bg);
+  color: var(--green);
+}
+
+/* ============================================================
+   Parent Mode: Course List Item (legacy, kept for day detail)
+   ============================================================ */
+.course-list-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  background: #fafafa;
+  margin-bottom: 8px;
+  transition: var(--transition);
+}
+.course-list-item .item-emoji { font-size: 1.8rem; flex-shrink: 0; }
+.course-list-item .item-info { flex: 1; min-width: 0; }
+.course-list-item .item-name { font-weight: 700; font-size: 0.9rem; }
+.course-list-item .item-detail { font-size: 0.75rem; color: var(--text-secondary); }
+.course-list-item .item-actions { display: flex; gap: 6px; }
+.course-list-item .item-actions button {
+  width: 32px; height: 32px;
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+  font-size: 0.9rem;
+  transition: var(--transition);
+  display: flex; align-items: center; justify-content: center;
+}
+.btn-edit { background: var(--blue-bg); color: var(--blue); }
+.btn-delete { background: #FFF0F0; color: var(--red); }
+
+/* ============================================================
+   Parent Mode: Form / Modal
+   ============================================================ */
+.form-group {
+  margin-bottom: 12px;
+}
+.form-group label {
+  display: block;
+  font-weight: 600;
+  font-size: 0.82rem;
+  margin-bottom: 4px;
+  color: var(--text);
+}
+.form-group input,
+.form-group select {
+  width: 100%;
+  padding: 10px 14px;
+  border: 2px solid #eee;
+  border-radius: var(--radius-sm);
+  font-size: 0.9rem;
+  font-family: var(--font);
+  transition: var(--transition);
+  background: #fff;
+}
+.form-group input:focus,
+.form-group select:focus {
+  outline: none;
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px rgba(74,144,217,0.1);
+}
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.btn {
+  padding: 10px 20px;
+  border: none;
+  border-radius: 25px;
+  font-weight: 700;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: var(--transition);
+  font-family: var(--font);
+  display: inline-flex; align-items: center; gap: 6px;
+}
+.btn-primary { background: var(--blue); color: #fff; box-shadow: 0 3px 12px rgba(74,144,217,0.3); }
+.btn-success { background: var(--green); color: #fff; box-shadow: 0 3px 12px rgba(82,196,26,0.3); }
+.btn-danger { background: var(--red); color: #fff; }
+.btn-outline { background: #fff; color: var(--blue); border: 2px solid var(--blue); }
+.btn-orange { background: var(--orange); color: #fff; }
+.btn-sm { padding: 6px 14px; font-size: 0.8rem; }
+.btn-block { width: 100%; justify-content: center; }
+
+/* ============================================================
+   Password Modal
+   ============================================================ */
+.modal-overlay {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.5);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 500;
+}
+.modal-box {
+  background: #fff;
+  border-radius: var(--radius);
+  padding: 24px 20px;
+  width: 90%;
+  max-width: 360px;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+}
+.modal-box h3 { font-size: 1.2rem; margin-bottom: 12px; text-align: center; }
+.modal-box .error-msg {
+  color: var(--red);
+  font-size: 0.8rem;
+  text-align: center;
+  margin-top: 6px;
+  min-height: 20px;
+}
+
+/* ============================================================
+   Statistics Dashboard
+   ============================================================ */
+.stat-dashboard .stat-block {
+  background: #fafafa;
+  border-radius: var(--radius-sm);
+  padding: 14px 16px;
+  margin-bottom: 10px;
+}
+.stat-block .stat-block-title {
+  font-weight: 700;
+  font-size: 0.85rem;
+  margin-bottom: 8px;
+  color: var(--text-secondary);
+}
+.stat-block .stat-big {
+  font-size: 2rem;
+  font-weight: 800;
+  color: var(--blue);
+}
+.stat-block .stat-sub {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+.stat-bar {
+  height: 8px;
+  background: #eee;
+  border-radius: 4px;
+  margin-top: 6px;
+  overflow: hidden;
+}
+.stat-bar-fill {
+  height: 100%;
+  border-radius: 4px;
+  transition: width 0.5s ease;
+}
+.stat-bar-fill.blue { background: var(--blue); }
+.stat-bar-fill.green { background: var(--green); }
+.stat-bar-fill.orange { background: var(--orange); }
+.stat-bar-fill.gold { background: var(--gold); }
+
+/* ============================================================
+   Toast
+   ============================================================ */
+.toast {
+  position: fixed;
+  top: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #333;
+  color: #fff;
+  padding: 10px 24px;
+  border-radius: 25px;
+  font-weight: 600;
+  font-size: 0.85rem;
+  z-index: 600;
+  animation: toastIn 0.3s ease, toastOut 0.3s ease 2s forwards;
+  white-space: nowrap;
+}
+@keyframes toastIn { from { opacity: 0; transform: translateX(-50%) translateY(-20px); } to { opacity: 1; transform: translateX(-50%) translateY(0); } }
+@keyframes toastOut { from { opacity: 1; } to { opacity: 0; } }
+
+/* ============================================================
+   Responsive
+   ============================================================ */
+@media (max-width: 400px) {
+  .app { padding: 8px 10px 100px; }
+  .header h1 { font-size: 1.4rem; }
+  .stats-row { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .week-grid { gap: 2px; }
+  .week-day { padding: 6px 1px; font-size: 0.7rem; }
+  .course-card { padding: 12px; gap: 10px; }
+  .checkin-btn { padding: 8px 14px; font-size: 0.8rem; }
+  .day-toggle { padding: 6px 8px; font-size: 0.72rem; }
+  .form-row { grid-template-columns: 1fr; }
+  .parent-tabs button { font-size: 0.68rem; padding: 6px 2px; }
+  .schedule-time-row { padding: 6px 8px; gap: 4px; }
+  .schedule-time-row .day-label { font-size: 0.72rem; min-width: 36px; }
+  .schedule-time-row select { font-size: 0.72rem; padding: 4px 6px; }
+}
+@media (min-width: 768px) {
+  .app { padding: 20px 24px 40px; }
+  .week-grid { gap: 6px; }
+  .week-day { font-size: 0.8rem; padding: 10px 4px; }
+}
+
+/* ============================================================
+   Scrollbar
+   ============================================================ */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-thumb { background: #ddd; border-radius: 4px; }
+
+/* ============================================================
+   Section visibility
+   ============================================================ */
+.section { display: none; }
+.section.active { display: block; }
+
+/* ============================================================
+   Add Course button area
+   ============================================================ */
+.add-course-area {
+  margin-top: 14px;
+  display: flex;
+  gap: 8px;
+}
+
+/* ============================================================
+   Schedule Time Rows (per-day time editing)
+   ============================================================ */
+.schedule-time-rows {
+  margin-top: 8px;
+}
+.schedule-time-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  margin-bottom: 6px;
+  background: #f9fafb;
+  border-radius: 10px;
+  border: 1px solid #eee;
+  animation: slideDown 0.2s ease;
+}
+@keyframes slideDown {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.schedule-time-row .day-label {
+  font-weight: 700;
+  font-size: 0.82rem;
+  min-width: 44px;
+  color: var(--blue);
+}
+.schedule-time-row select {
+  padding: 6px 8px;
+  border: 2px solid #eee;
+  border-radius: 8px;
+  font-size: 0.82rem;
+  font-family: var(--font);
+  background: #fff;
+  flex: 1;
+}
+.schedule-time-row select:focus {
+  outline: none;
+  border-color: var(--blue);
+}
+.set-all-same-btn {
+  font-size: 0.72rem;
+  padding: 5px 12px;
+  border: 1px dashed var(--blue);
+  border-radius: 15px;
+  background: var(--blue-bg);
+  color: var(--blue);
+  cursor: pointer;
+  font-family: var(--font);
+  font-weight: 600;
+  transition: var(--transition);
+  margin-top: 4px;
+}
+.set-all-same-btn:active { background: #d0e8fb; }
+
+/* ============================================================
+   Points Shop Styles
+   ============================================================ */
+.shop-period-header {
+  background: linear-gradient(135deg, #FFF9E6, #FFF3CD);
+  border-radius: var(--radius);
+  padding: 18px;
+  text-align: center;
+  margin-bottom: 14px;
+  border: 2px solid var(--gold-light);
+}
+.shop-period-header .period-label {
+  font-size: 0.85rem;
+  color: #B8860B;
+  font-weight: 600;
+}
+.shop-period-header .period-title {
+  font-size: 1.3rem;
+  font-weight: 800;
+  color: #8B6914;
+  margin: 4px 0;
+}
+.shop-period-header .period-days-left {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+.shop-progress-section {
+  background: var(--card);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin-bottom: 14px;
+  box-shadow: var(--card-shadow);
+}
+.shop-tier-display {
+  text-align: center;
+  padding: 14px;
+}
+.shop-tier-display .tier-emoji {
+  font-size: 3rem;
+}
+.shop-tier-display .tier-name {
+  font-size: 1.2rem;
+  font-weight: 800;
+  margin: 4px 0;
+}
+.shop-tier-display .tier-reward {
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+}
+.shop-tier-display .tier-condition {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+.shop-progress-bar {
+  height: 12px;
+  background: #eee;
+  border-radius: 6px;
+  margin-top: 8px;
+  overflow: hidden;
+}
+.shop-progress-bar-fill {
+  height: 100%;
+  border-radius: 6px;
+  transition: width 0.5s ease;
+}
+.shop-progress-bar-fill.gold { background: linear-gradient(90deg, #FFD700, #FFA500); }
+.shop-progress-bar-fill.silver { background: linear-gradient(90deg, #C0C0C0, #A0A0A0); }
+.shop-progress-bar-fill.bronze { background: linear-gradient(90deg, #CD7F32, #B8860B); }
+.shop-progress-bar-fill.low { background: #FFCDD2; }
+.shop-stats-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 8px;
+  margin-top: 12px;
+  text-align: center;
+}
+.shop-stat .shop-stat-val {
+  font-size: 1.3rem;
+  font-weight: 800;
+}
+.shop-stat .shop-stat-lbl {
+  font-size: 0.7rem;
+  color: var(--text-secondary);
+}
+.shop-calendar {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 3px;
+}
+.shop-calendar .cal-day-header {
+  text-align: center;
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 4px;
+  color: var(--text-secondary);
+}
+.shop-calendar .cal-day {
+  aspect-ratio: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  cursor: default;
+  position: relative;
+}
+.shop-calendar .cal-day.checked { background: #d4edda; color: #155724; }
+.shop-calendar .cal-day.missed { background: #f8d7da; color: #721c24; }
+.shop-calendar .cal-day.no-course { background: #f0f0f0; color: #bbb; }
+.shop-calendar .cal-day.future { background: #fff; color: #ccc; border: 1px dashed #eee; }
+.shop-legend {
+  display: flex;
+  gap: 12px;
+  margin-top: 8px;
+  font-size: 0.7rem;
+  color: var(--text-secondary);
+  flex-wrap: wrap;
+}
+.settlement-history-item {
+  background: #fafafa;
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.settlement-history-item .settle-tier {
+  font-size: 1.5rem;
+  flex-shrink: 0;
+}
+.settlement-history-item .settle-info {
+  flex: 1;
+  min-width: 0;
+}
+.settlement-history-item .settle-period {
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+.settlement-history-item .settle-detail {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+.settlement-history-item .settle-reward {
+  font-weight: 700;
+  color: var(--gold);
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+.settle-btn {
+  background: linear-gradient(135deg, #FFD700, #FFA500);
+  color: #fff;
+  border: none;
+  border-radius: 25px;
+  padding: 12px 24px;
+  font-weight: 700;
+  font-size: 0.95rem;
+  cursor: pointer;
+  font-family: var(--font);
+  box-shadow: 0 3px 12px rgba(255,165,0,0.35);
+  transition: var(--transition);
+  width: 100%;
+  margin-top: 14px;
+}
+.settle-btn:active { transform: scale(0.97); }
+.settle-btn:disabled {
+  background: #ddd;
+  color: #999;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+.child-shop-card {
+  background: linear-gradient(135deg, #FFF9E6, #FFF3CD);
+  border-radius: var(--radius);
+  padding: 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-shadow: var(--card-shadow);
+  margin-bottom: 14px;
+  border: 2px solid var(--gold-light);
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+.child-shop-card:active { transform: scale(0.98); box-shadow: none; }
+.child-shop-card .shop-emoji { font-size: 2rem; flex-shrink: 0; }
+.child-shop-card .shop-info { flex: 1; text-align: left; }
+.child-shop-card .shop-status {
+  font-weight: 700;
+  font-size: 0.9rem;
+  margin-top: 0;
+}
+.child-shop-card .shop-reward-hint {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+.child-shop-card .shop-arrow {
+  font-size: 1rem;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+</style>
+</head>
+<body>
+
+<div class="app" id="app">
+  <!-- Header -->
+  <div class="header">
+    <h1>🦊 疯狂课程表 🐰</h1>
+    <div class="subtitle">Zootopia · 亲子课程打卡系统</div>
+  </div>
+
+  <!-- Mode Switcher -->
+  <div class="mode-switch">
+    <button id="btnChildMode" class="active" onclick="switchMode('child')">
+      <span class="emoji">🐰</span> 儿童模式
+    </button>
+    <button id="btnParentMode" onclick="switchMode('parent')">
+      <span class="emoji">🦊</span> 家长模式
+    </button>
+  </div>
+
+  <!-- ============================================================ -->
+  <!-- CHILD MODE -->
+  <!-- ============================================================ -->
+  <div id="sectionChild" class="section active">
+    <!-- Today Bar -->
+    <div class="today-bar">
+      <div>
+        <div class="date-info" id="todayDate"></div>
+        <div class="day-name" id="todayDayName"></div>
+      </div>
+      <div class="streak-badge" id="streakBadge">🔥 0天</div>
+    </div>
+
+    <!-- Points & Streak Cards -->
+    <div class="stats-row">
+      <div class="stat-card gold">
+        <div class="stat-icon">⭐</div>
+        <div class="stat-value" id="totalPoints">0</div>
+        <div class="stat-label">总积分</div>
+      </div>
+      <div class="stat-card fire">
+        <div class="stat-icon">🔥</div>
+        <div class="stat-value" id="streakDays">0</div>
+        <div class="stat-label">连续打卡</div>
+      </div>
+      <div class="stat-card shop" id="childShopCard" onclick="showChildShopDetail()">
+        <div class="stat-icon" id="childShopEmoji">🎁</div>
+        <div class="stat-value" id="childShopStatus">加载中</div>
+        <div class="stat-label" id="childShopHint">积分商城</div>
+      </div>
+    </div>
+
+    <!-- Today's Courses -->
+    <div class="card">
+      <div class="card-header">
+        <div class="icon blue">📋</div>
+        <div class="title">今日课程</div>
+        <span class="badge badge-blue" id="courseCount">0节</span>
+      </div>
+      <div id="todayCourses"></div>
+    </div>
+
+    <!-- Week View -->
+    <div class="card">
+      <div class="card-header">
+        <div class="icon green">📅</div>
+        <div class="title">本周课程</div>
+      </div>
+      <div class="week-grid" id="weekGrid"></div>
+      <div id="selectedDayCourses" style="margin-top:10px;"></div>
+    </div>
+  </div>
+
+  <!-- ============================================================ -->
+  <!-- PARENT MODE -->
+  <!-- ============================================================ -->
+  <div id="sectionParent" class="section">
+    <!-- Tabs -->
+    <div class="parent-tabs">
+      <button id="tabCourses" class="active" onclick="parentTab('courses')">📚 课程</button>
+      <button id="tabSchedule" onclick="parentTab('schedule')">📅 课表</button>
+      <button id="tabStats" onclick="parentTab('stats')">📊 统计</button>
+      <button id="tabShop" onclick="parentTab('shop')">🎁 商城</button>
+      <button id="tabSettings" onclick="parentTab('settings')">⚙️ 设置</button>
+    </div>
+
+    <!-- Tab: Courses -->
+    <div id="panelCourses" class="parent-panel active">
+      <div class="course-group-list" id="courseGroupList"></div>
+      <div class="add-course-area">
+        <button class="btn btn-primary" onclick="showCourseForm(null)" style="flex:1;">➕ 添加课程</button>
+        <button class="btn btn-outline btn-sm" onclick="resetDefaults()">🔄 恢复默认</button>
+      </div>
+    </div>
+
+    <!-- Tab: Schedule View (week view for parent) -->
+    <div id="panelSchedule" class="parent-panel" style="display:none;">
+      <div class="card">
+        <div class="card-header">
+          <div class="icon green">📅</div>
+          <div class="title">本周课表</div>
+          <span style="font-size:0.75rem;color:var(--text-secondary);" id="parentWeekLabel"></span>
+        </div>
+        <div class="week-grid" id="parentWeekGrid"></div>
+        <div id="parentDayDetail" style="margin-top:10px;"></div>
+      </div>
+    </div>
+
+    <!-- Tab: Stats -->
+    <div id="panelStats" class="parent-panel" style="display:none;">
+      <div class="stat-dashboard" id="statDashboard"></div>
+    </div>
+
+    <!-- Tab: Points Shop -->
+    <div id="panelShop" class="parent-panel" style="display:none;">
+      <div id="pointsShopContent"></div>
+    </div>
+
+    <!-- Tab: Settings -->
+    <div id="panelSettings" class="parent-panel" style="display:none;">
+      <div class="card">
+        <div class="card-header">
+          <div class="icon orange">🔑</div>
+          <div class="title">修改家长密码</div>
+        </div>
+        <div class="form-group">
+          <label>新密码</label>
+          <input type="password" id="newPassword" placeholder="输入新密码">
+        </div>
+        <button class="btn btn-orange btn-block" onclick="changePassword()">💾 保存密码</button>
+      </div>
+      <div class="card" style="margin-top:14px;">
+        <div class="card-header">
+          <div class="icon orange">🗑️</div>
+          <div class="title">数据管理</div>
+        </div>
+        <button class="btn btn-danger btn-block" onclick="clearAllData()">🗑️ 清除所有数据</button>
+        <p style="font-size:0.75rem;color:var(--text-secondary);margin-top:8px;text-align:center;">
+          此操作不可恢复，将重置为默认数据
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================ -->
+  <!-- Course Form Modal (Group-based editing with per-day times) -->
+  <!-- ============================================================ -->
+  <div class="modal-overlay" id="courseFormModal" style="display:none;" onclick="closeCourseForm(event)">
+    <div class="modal-box" style="max-width:440px;max-height:90vh;overflow-y:auto;" onclick="event.stopPropagation()">
+      <h3 id="formTitle">添加课程</h3>
+      <input type="hidden" id="editGroupId">
+
+      <div class="form-group">
+        <label>课程名称</label>
+        <input type="text" id="fName" placeholder="如：书法课">
+      </div>
+      <div class="form-group">
+        <label>Emoji 图标</label>
+        <input type="text" id="fEmoji" placeholder="如：✍️">
+      </div>
+
+      <div class="form-group">
+        <label>课程类型</label>
+        <div class="week-type-selector" id="fTypeSelector">
+          <div class="week-type-opt selected" data-val="fixed" onclick="selectType('fixed')">📌 固定课程</div>
+          <div class="week-type-opt" data-val="flexible" onclick="selectType('flexible')">🕐 灵活任务</div>
+        </div>
+        <input type="hidden" id="fType" value="fixed">
+      </div>
+
+      <div class="form-group">
+        <label>上课日期与时间（点击日期切换选择，下方设置对应时间）</label>
+        <div class="day-toggles" id="fDays">
+          <div class="day-toggle" data-day="1" onclick="toggleDay(1)">周一</div>
+          <div class="day-toggle" data-day="2" onclick="toggleDay(2)">周二</div>
+          <div class="day-toggle" data-day="3" onclick="toggleDay(3)">周三</div>
+          <div class="day-toggle" data-day="4" onclick="toggleDay(4)">周四</div>
+          <div class="day-toggle" data-day="5" onclick="toggleDay(5)">周五</div>
+          <div class="day-toggle" data-day="6" onclick="toggleDay(6)">周六</div>
+        </div>
+        <div class="schedule-time-rows" id="fScheduleTimeRows"></div>
+        <button class="set-all-same-btn" onclick="setAllSameTime()" id="setAllSameBtn" style="display:none;">
+          🔗 所有日期使用相同时间
+        </button>
+      </div>
+
+      <div class="form-group">
+        <label>重复周期</label>
+        <div class="week-type-selector" id="fWeekTypeSelector">
+          <div class="week-type-opt selected" data-val="every" onclick="selectWeekType('every')">🔄 每周</div>
+          <div class="week-type-opt" data-val="odd" onclick="selectWeekType('odd')">1️⃣ 单周</div>
+          <div class="week-type-opt" data-val="even" onclick="selectWeekType('even')">2️⃣ 双周</div>
+        </div>
+        <input type="hidden" id="fWeekType" value="every">
+        <div style="font-size:0.7rem;color:var(--text-secondary);margin-top:4px;">
+          当前为第 <span id="currentWeekNum" style="font-weight:700;"></span> 周
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>积分奖励</label>
+          <input type="number" id="fPoints" value="10" min="1">
+        </div>
+        <div class="form-group">
+          <label>老师</label>
+          <input type="text" id="fTeacher" placeholder="如：王老师">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>地点</label>
+        <input type="text" id="fLocation" placeholder="如：201教室">
+      </div>
+
+      <div style="display:flex;gap:8px;margin-top:16px;">
+        <button class="btn btn-outline" onclick="closeCourseForm()" style="flex:1;">取消</button>
+        <button class="btn btn-primary" onclick="saveCourseGroup()" style="flex:1;">💾 保存</button>
+      </div>
+      <div id="deleteBtnWrap" style="display:none;margin-top:8px;">
+        <button class="btn btn-danger btn-block" onclick="deleteCourseGroupFromForm()">🗑️ 删除此课程</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================ -->
+  <!-- Password Modal -->
+  <!-- ============================================================ -->
+  <div class="modal-overlay" id="passwordModal" style="display:none;">
+    <div class="modal-box">
+      <h3>🦊 家长验证</h3>
+      <div class="form-group">
+        <label>请输入家长密码</label>
+        <input type="password" id="passwordInput" placeholder="输入密码" onkeydown="if(event.key==='Enter')verifyPassword()">
+      </div>
+      <div class="error-msg" id="passwordError"></div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-outline" onclick="closePasswordModal()" style="flex:1;">取消</button>
+        <button class="btn btn-orange" onclick="verifyPassword()" style="flex:1;">🔓 验证</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================ -->
+  <!-- Celebration Overlay -->
+  <!-- ============================================================ -->
+  <div class="celebration-overlay" id="celebrationOverlay" style="display:none;">
+    <div class="celebration-card">
+      <div class="celeb-emoji" id="celebEmoji">🎉</div>
+      <div class="celeb-title" id="celebTitle">太棒了！</div>
+      <div class="celeb-msg" id="celebMsg"></div>
+      <div class="celeb-points" id="celebPoints"></div>
+      <div style="font-size:0.8rem;color:var(--text-secondary);" id="celebBonus"></div>
+      <button class="celeb-close" onclick="closeCelebration()">👍 知道了！</button>
+    </div>
+  </div>
+
+  <!-- Confetti Container -->
+  <div class="confetti-container" id="confettiContainer"></div>
+
+</div>
+
+<!-- ============================================================ -->
+<!-- SCRIPTS -->
+<!-- ============================================================ -->
+<script>
+'use strict';
+
+// ============================================================
+// Default Data
+// ============================================================
+const DEFAULT_COURSES = [
+  // Calligraphy — same time Mon-Fri
+  { id: 'c1', name: '书法课', emoji: '✍️', day: 1, startTime: '13:30', endTime: '16:30', type: 'fixed', points: 10, location: '书法教室', teacher: '', schedules: [{day:1,startTime:'13:30',endTime:'16:30'}] },
+  { id: 'c2', name: '书法课', emoji: '✍️', day: 2, startTime: '13:30', endTime: '16:30', type: 'fixed', points: 10, location: '书法教室', teacher: '', schedules: [{day:2,startTime:'13:30',endTime:'16:30'}] },
+  { id: 'c3', name: '书法课', emoji: '✍️', day: 3, startTime: '13:30', endTime: '16:30', type: 'fixed', points: 10, location: '书法教室', teacher: '', schedules: [{day:3,startTime:'13:30',endTime:'16:30'}] },
+  { id: 'c4', name: '书法课', emoji: '✍️', day: 4, startTime: '13:30', endTime: '16:30', type: 'fixed', points: 10, location: '书法教室', teacher: '', schedules: [{day:4,startTime:'13:30',endTime:'16:30'}] },
+  { id: 'c5', name: '书法课', emoji: '✍️', day: 5, startTime: '13:30', endTime: '16:30', type: 'fixed', points: 10, location: '书法教室', teacher: '', schedules: [{day:5,startTime:'13:30',endTime:'16:30'}] },
+  // Flexible daily tasks
+  { id: 'f1', name: '语文大阅读', emoji: '📖', day: 1, startTime: '09:00', endTime: '21:00', type: 'flexible', points: 5, location: '家中', teacher: '', schedules: [{day:1,startTime:'09:00',endTime:'21:00'}] },
+  { id: 'f2', name: '英语单词打卡', emoji: '🔤', day: 1, startTime: '09:00', endTime: '21:00', type: 'flexible', points: 5, location: '家中', teacher: '', schedules: [{day:1,startTime:'09:00',endTime:'21:00'}] },
+  { id: 'f3', name: '听力练习', emoji: '🎧', day: 1, startTime: '09:00', endTime: '21:00', type: 'flexible', points: 5, location: '家中', teacher: '', schedules: [{day:1,startTime:'09:00',endTime:'21:00'}] },
+  { id: 'f4', name: '数学练习', emoji: '➕', day: 1, startTime: '09:00', endTime: '21:00', type: 'flexible', points: 5, location: '家中', teacher: '', schedules: [{day:1,startTime:'09:00',endTime:'21:00'}] },
+  // Duplicate flexible tasks for Tue-Fri
+  ...['f5','f6','f7','f8'].map((id, i) => ({ id, name: '语文大阅读', emoji: '📖', day: 2, startTime: '09:00', endTime: '21:00', type: 'flexible', points: 5, location: '家中', teacher: '', schedules: [{day:2,startTime:'09:00',endTime:'21:00'}] })),
+  ...['f9','f10','f11','f12'].map((id, i) => {
+    const tasks = ['英语单词打卡','听力练习','数学练习','语文大阅读'];
+    return { id, name: tasks[i], emoji: ['🔤','🎧','➕','📖'][i], day: 3, startTime: '09:00', endTime: '21:00', type: 'flexible', points: 5, location: '家中', teacher: '', schedules: [{day:3,startTime:'09:00',endTime:'21:00'}] };
+  }),
+  ...['f13','f14','f15','f16'].map((id, i) => {
+    const tasks = ['英语单词打卡','听力练习','数学练习','语文大阅读'];
+    return { id, name: tasks[i], emoji: ['🔤','🎧','➕','📖'][i], day: 4, startTime: '09:00', endTime: '21:00', type: 'flexible', points: 5, location: '家中', teacher: '', schedules: [{day:4,startTime:'09:00',endTime:'21:00'}] };
+  }),
+  ...['f17','f18','f19','f20'].map((id, i) => {
+    const tasks = ['英语单词打卡','听力练习','数学练习','语文大阅读'];
+    return { id, name: tasks[i], emoji: ['🔤','🎧','➕','📖'][i], day: 5, startTime: '09:00', endTime: '21:00', type: 'flexible', points: 5, location: '家中', teacher: '', schedules: [{day:5,startTime:'09:00',endTime:'21:00'}] };
+  }),
+  // Flexible tasks for weekends
+  { id: 'f21', name: '语文大阅读', emoji: '📖', day: 6, startTime: '09:00', endTime: '21:00', type: 'flexible', points: 5, location: '家中', teacher: '', schedules: [{day:6,startTime:'09:00',endTime:'21:00'}] },
+  { id: 'f22', name: '英语单词打卡', emoji: '🔤', day: 6, startTime: '09:00', endTime: '21:00', type: 'flexible', points: 5, location: '家中', teacher: '', schedules: [{day:6,startTime:'09:00',endTime:'21:00'}] },
+  { id: 'f23', name: '语文大阅读', emoji: '📖', day: 0, startTime: '09:00', endTime: '21:00', type: 'flexible', points: 5, location: '家中', teacher: '', schedules: [{day:0,startTime:'09:00',endTime:'21:00'}] },
+  { id: 'f24', name: '英语单词打卡', emoji: '🔤', day: 0, startTime: '09:00', endTime: '21:00', type: 'flexible', points: 5, location: '家中', teacher: '', schedules: [{day:0,startTime:'09:00',endTime:'21:00'}] },
+  // Fixed courses with DIFFERENT times on different days
+  { id: 'c6', name: '篮球课', emoji: '🏀', day: 3, startTime: '18:30', endTime: '20:00', type: 'fixed', points: 10, location: '体育馆', teacher: '', schedules: [{day:3,startTime:'18:30',endTime:'20:00'},{day:6,startTime:'19:00',endTime:'20:30'}] },
+  { id: 'c7', name: '菲尔德英语', emoji: '🇺🇸', day: 4, startTime: '18:40', endTime: '20:10', type: 'fixed', points: 10, location: '菲尔德校区', teacher: '', schedules: [{day:4,startTime:'18:40',endTime:'20:10'},{day:6,startTime:'10:40',endTime:'12:10'}] },
+  { id: 'c8', name: '菲尔德英语', emoji: '🇺🇸', day: 6, startTime: '10:40', endTime: '12:10', type: 'fixed', points: 10, location: '菲尔德校区', teacher: '', schedules: [{day:4,startTime:'18:40',endTime:'20:10'},{day:6,startTime:'10:40',endTime:'12:10'}] },
+  { id: 'c9', name: '篮球课', emoji: '🏀', day: 6, startTime: '19:00', endTime: '20:30', type: 'fixed', points: 10, location: '体育馆', teacher: '', schedules: [{day:3,startTime:'18:30',endTime:'20:00'},{day:6,startTime:'19:00',endTime:'20:30'}] },
+];
+
+// ============================================================
+// Slot options (30-min intervals from 08:00 to 22:00)
+// ============================================================
+function generateSlotOptions() {
+  const times = [];
+  for (let h = 8; h <= 22; h++) {
+    for (let m = 0; m < 60; m += 30) {
+      if (h === 22 && m > 0) break;
+      times.push(String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0'));
+    }
+  }
+  return times;
+}
+
+const SLOT_OPTIONS = generateSlotOptions();
+
+function populateSlotSelect(selectEl) {
+  if (selectEl.options.length > 0) return;
+  SLOT_OPTIONS.forEach(t => {
+    selectEl.add(new Option(t, t));
+  });
+}
+
+function createSlotSelect(selectedVal) {
+  const sel = document.createElement('select');
+  SLOT_OPTIONS.forEach(t => {
+    const opt = new Option(t, t);
+    if (t === selectedVal) opt.selected = true;
+    sel.add(opt);
+  });
+  return sel;
+}
+
+// ============================================================
+// Data Layer
+// ============================================================
+const STORAGE_KEY = 'zootopia_scheduler';
+const DAY_NAMES = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+const DAY_NAMES_SHORT = ['日', '一', '二', '三', '四', '五', '六'];
+
+// ============================================================
+// Schedules Migration — backward compat for old data format
+// ============================================================
+function migrateSchedules(courses) {
+  courses.forEach(c => {
+    if (!c.schedules || !Array.isArray(c.schedules) || c.schedules.length === 0) {
+      c.schedules = [{ day: c.day, startTime: c.startTime, endTime: c.endTime }];
+    }
+  });
+  return courses;
+}
+
+function loadData() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const data = JSON.parse(raw);
+      if (data.courses && data.checkins && typeof data.settings === 'object') {
+        data.courses = migrateSchedules(data.courses);
+        data.courses = migrateToGroups(data.courses);
+        // Ensure pointsShop exists
+        if (!data.pointsShop) {
+          data.pointsShop = { settlements: [] };
+        }
+        return data;
+      }
+    }
+  } catch (e) { /* fall through */ }
+  return {
+    courses: migrateToGroups(migrateSchedules(JSON.parse(JSON.stringify(DEFAULT_COURSES)))),
+    checkins: [],
+    settings: { password: '123456' },
+    pointsShop: { settlements: [] }
+  };
+}
+
+function saveData(data) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+}
+
+let appData = loadData();
+
+// ============================================================
+// Group Migration — auto-group flat courses by logical identity
+// ============================================================
+function migrateToGroups(courses) {
+  if (courses.length > 0 && courses[0].groupId) return courses;
+
+  const groups = {};
+  courses.forEach(c => {
+    const key = `${c.name}||${c.emoji}||${c.type}||${c.points}||${c.location||''}||${c.teacher||''}`;
+    if (!groups[key]) {
+      groups[key] = {
+        groupId: 'g_' + Date.now().toString(36) + '_' + Math.random().toString(36).substr(2, 8),
+        entries: []
+      };
+    }
+    groups[key].entries.push(c);
+  });
+
+  Object.values(groups).forEach(g => {
+    g.entries.forEach(c => { c.groupId = g.groupId; });
+  });
+
+  return courses;
+}
+
+// ============================================================
+// Group Helpers — compute course groups from the flat list
+// ============================================================
+function getCourseGroups() {
+  const map = {};
+  appData.courses.forEach(c => {
+    const gid = c.groupId || c.id;
+    if (!map[gid]) {
+      map[gid] = {
+        groupId: gid,
+        name: c.name,
+        emoji: c.emoji,
+        type: c.type,
+        points: c.points,
+        location: c.location || '',
+        teacher: c.teacher || '',
+        weekType: c.weekType || 'every',
+        schedules: (c.schedules && c.schedules.length > 0)
+          ? JSON.parse(JSON.stringify(c.schedules))
+          : [{ day: c.day, startTime: c.startTime, endTime: c.endTime }],
+        days: []
+      };
+    }
+    // Merge schedules from this entry
+    if (c.schedules && c.schedules.length > 0) {
+      c.schedules.forEach(s => {
+        const exists = map[gid].schedules.find(es => es.day === s.day);
+        if (!exists) {
+          map[gid].schedules.push({ day: s.day, startTime: s.startTime, endTime: s.endTime });
+        }
+      });
+    }
+    if (!map[gid].days.includes(c.day)) {
+      map[gid].days.push(c.day);
+    }
+  });
+  // Sort schedules and days within each group
+  Object.values(map).forEach(g => {
+    g.days.sort((a, b) => a - b);
+    g.schedules.sort((a, b) => a.day - b.day);
+    // Deduplicate schedules by day
+    const seenDays = new Set();
+    g.schedules = g.schedules.filter(s => {
+      if (seenDays.has(s.day)) return false;
+      seenDays.add(s.day);
+      return true;
+    });
+  });
+  // Sort groups: fixed first, then by name
+  return Object.values(map).sort((a, b) => {
+    if (a.type !== b.type) return a.type === 'fixed' ? -1 : 1;
+    return a.name.localeCompare(b.name, 'zh');
+  });
+}
+
+function getScheduleForDay(group, day) {
+  const s = group.schedules.find(s => s.day === day);
+  return s || (group.schedules.length > 0 ? group.schedules[0] : null);
+}
+
+function schedulesToSummary(group) {
+  if (!group.schedules || group.schedules.length === 0) {
+    return daysToSummary(group.days) + ' 未设置时间';
+  }
+  // Group by time pattern
+  const timeMap = {}; // key: startTime-endTime -> [days]
+  group.schedules.forEach(s => {
+    const timeKey = s.startTime + '-' + s.endTime;
+    if (!timeMap[timeKey]) timeMap[timeKey] = [];
+    timeMap[timeKey].push(s.day);
+  });
+
+  const parts = [];
+  Object.entries(timeMap).forEach(([timeKey, days]) => {
+    const [st, et] = timeKey.split('-');
+    const dayStr = daysToSummary(days.sort((a,b) => a-b));
+    parts.push(dayStr + ' ' + st + '-' + et);
+  });
+  return parts.join('；');
+}
+
+function daysToSummary(days) {
+  if (days.length === 0) return '未设置日期';
+  if (days.length === 7) return '每天';
+
+  const sorted = [...days].sort((a, b) => a - b);
+  const ranges = [];
+  let start = sorted[0];
+  let end = sorted[0];
+
+  for (let i = 1; i < sorted.length; i++) {
+    if (sorted[i] === end + 1) {
+      end = sorted[i];
+    } else {
+      ranges.push([start, end]);
+      start = sorted[i];
+      end = sorted[i];
+    }
+  }
+  ranges.push([start, end]);
+
+  return ranges.map(([s, e]) => {
+    if (s === e) return DAY_NAMES[s];
+    return DAY_NAMES[s] + '至' + DAY_NAMES[e];
+  }).join('、');
+}
+
+// ============================================================
+// Week Number Helpers (for odd/even week filtering)
+// ============================================================
+function getWeekNumber(date) {
+  const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+  const dayNum = d.getUTCDay() || 7;
+  d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+  return Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+}
+
+function getCurrentWeekLabel() {
+  const wn = getWeekNumber(new Date());
+  return wn + '（' + (wn % 2 === 1 ? '单周' : '双周') + '）';
+}
+
+function isCurrentWeekMatch(weekType) {
+  if (!weekType || weekType === 'every') return true;
+  const weekNum = getWeekNumber(new Date());
+  if (weekType === 'odd') return weekNum % 2 === 1;
+  if (weekType === 'even') return weekNum % 2 === 0;
+  return true;
+}
+
+// ============================================================
+// Course queries (updated with weekType support)
+// ============================================================
+function getCoursesForDay(day) {
+  return appData.courses.filter(c => c.day === day && isCurrentWeekMatch(c.weekType || 'every'));
+}
+
+function getTodayDay() {
+  return new Date().getDay();
+}
+
+function getDateStr(date) {
+  const d = date || new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+function getTodayStr() {
+  return getDateStr();
+}
+
+function getTodayCourses() {
+  return getCoursesForDay(getTodayDay());
+}
+
+// ============================================================
+// Check-in Logic
+// ============================================================
+function isCheckedIn(courseId, dateStr) {
+  return appData.checkins.some(c => c.courseId === courseId && c.date === dateStr);
+}
+
+function getCheckinsForDate(dateStr) {
+  return appData.checkins.filter(c => c.date === dateStr);
+}
+
+function checkIn(courseId) {
+  const dateStr = getTodayStr();
+  if (isCheckedIn(courseId, dateStr)) return false;
+
+  appData.checkins.push({
+    courseId,
+    date: dateStr,
+    timestamp: Date.now()
+  });
+  saveData(appData);
+  return true;
+}
+
+function undoCheckIn(courseId) {
+  const dateStr = getTodayStr();
+  const idx = appData.checkins.findIndex(c => c.courseId === courseId && c.date === dateStr);
+  if (idx === -1) return false;
+  appData.checkins.splice(idx, 1);
+  saveData(appData);
+  return true;
+}
+
+// ============================================================
+// Points & Streak Calculation
+// ============================================================
+function calculateStreak() {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  const checkinDates = new Set();
+  appData.checkins.forEach(c => checkinDates.add(c.date));
+
+  let streak = 0;
+  const d = new Date(today);
+  const todayStr = getDateStr(d);
+
+  if (!checkinDates.has(todayStr)) {
+    d.setDate(d.getDate() - 1);
+    const yesterdayStr = getDateStr(d);
+    if (checkinDates.has(yesterdayStr)) {
+      streak = 1;
+      d.setDate(d.getDate() - 1);
+      while (true) {
+        const s = getDateStr(d);
+        if (checkinDates.has(s)) {
+          streak++;
+          d.setDate(d.getDate() - 1);
+        } else {
+          break;
+        }
+      }
+    }
+    return streak;
+  }
+
+  streak = 1;
+  d.setDate(d.getDate() - 1);
+  while (true) {
+    const s = getDateStr(d);
+    if (checkinDates.has(s)) {
+      streak++;
+      d.setDate(d.getDate() - 1);
+    } else {
+      break;
+    }
+  }
+  return streak;
+}
+
+function getTotalPoints() {
+  let total = 0;
+  appData.checkins.forEach(c => {
+    const course = appData.courses.find(co => co.id === c.courseId);
+    if (course) total += course.points || 0;
+  });
+  return total;
+}
+
+function getStreakBonusTotal() {
+  let bonus = 0;
+  const checkinDates = [...new Set(appData.checkins.map(c => c.date))].sort();
+  if (checkinDates.length >= 2) {
+    let stretch = 1;
+    let lastDate = new Date(checkinDates[0] + 'T00:00:00');
+    for (let i = 1; i < checkinDates.length; i++) {
+      const cd = new Date(checkinDates[i] + 'T00:00:00');
+      const diff = Math.round((cd - lastDate) / (1000 * 60 * 60 * 24));
+      if (diff === 1) {
+        stretch++;
+        if (stretch === 3) bonus += 5;
+        if (stretch === 7) bonus += 20;
+      } else {
+        stretch = 1;
+      }
+      lastDate = cd;
+    }
+  }
+  return bonus;
+}
+
+// ============================================================
+// Form State (for multi-select days, per-day times & week type)
+// ============================================================
+let _formSelectedDays = [];
+let _formDayTimes = {};   // { day: { startTime, endTime } }
+let _formWeekType = 'every';
+let _formCourseType = 'fixed';
+
+function setFormDays(days) {
+  _formSelectedDays = [...days];
+  document.querySelectorAll('#fDays .day-toggle').forEach(el => {
+    const d = parseInt(el.dataset.day);
+    el.classList.toggle('selected', _formSelectedDays.includes(d));
+  });
+  renderScheduleTimeRows();
+}
+
+function toggleDay(day) {
+  const idx = _formSelectedDays.indexOf(day);
+  if (idx >= 0) {
+    _formSelectedDays.splice(idx, 1);
+    delete _formDayTimes[day];
+  } else {
+    _formSelectedDays.push(day);
+    _formSelectedDays.sort((a, b) => a - b);
+    // Default time for new day: copy from first selected day, or use 13:30-16:30
+    if (_formSelectedDays.length === 1) {
+      _formDayTimes[day] = { startTime: '13:30', endTime: '16:30' };
+    } else {
+      const firstDay = _formSelectedDays[0];
+      if (_formDayTimes[firstDay]) {
+        _formDayTimes[day] = { ..._formDayTimes[firstDay] };
+      } else {
+        _formDayTimes[day] = { startTime: '13:30', endTime: '16:30' };
+      }
+    }
+  }
+  // Update visual
+  document.querySelectorAll('#fDays .day-toggle').forEach(el => {
+    const d = parseInt(el.dataset.day);
+    el.classList.toggle('selected', _formSelectedDays.includes(d));
+  });
+  renderScheduleTimeRows();
+}
+
+function renderScheduleTimeRows() {
+  const container = document.getElementById('fScheduleTimeRows');
+  const setAllBtn = document.getElementById('setAllSameBtn');
+
+  if (_formSelectedDays.length === 0) {
+    container.innerHTML = '<div style="font-size:0.75rem;color:var(--text-secondary);padding:4px 0;">请选择上课日期</div>';
+    setAllBtn.style.display = 'none';
+    return;
+  }
+
+  setAllBtn.style.display = _formSelectedDays.length >= 2 ? 'inline-block' : 'none';
+
+  container.innerHTML = _formSelectedDays.map(day => {
+    const dt = _formDayTimes[day] || { startTime: '13:30', endTime: '16:30' };
+    // Ensure defaults are stored
+    if (!_formDayTimes[day]) _formDayTimes[day] = { ...dt };
+    return `
+      <div class="schedule-time-row">
+        <span class="day-label">${DAY_NAMES[day]}</span>
+        <select onchange="updateDayTime(${day},'startTime',this.value)" data-day="${day}" data-field="startTime">
+          ${SLOT_OPTIONS.map(t => `<option value="${t}" ${t === dt.startTime ? 'selected' : ''}>${t}</option>`).join('')}
+        </select>
+        <span style="color:var(--text-secondary);">至</span>
+        <select onchange="updateDayTime(${day},'endTime',this.value)" data-day="${day}" data-field="endTime">
+          ${SLOT_OPTIONS.map(t => `<option value="${t}" ${t === dt.endTime ? 'selected' : ''}>${t}</option>`).join('')}
+        </select>
+      </div>`;
+  }).join('');
+}
+
+function updateDayTime(day, field, value) {
+  if (!_formDayTimes[day]) {
+    _formDayTimes[day] = { startTime: '13:30', endTime: '16:30' };
+  }
+  _formDayTimes[day][field] = value;
+}
+
+function setAllSameTime() {
+  if (_formSelectedDays.length < 2) return;
+  const firstDay = _formSelectedDays[0];
+  const ref = _formDayTimes[firstDay] || { startTime: '13:30', endTime: '16:30' };
+  _formSelectedDays.forEach(day => {
+    _formDayTimes[day] = { ...ref };
+  });
+  renderScheduleTimeRows();
+  showToast('✅ 已同步所有日期时间');
+}
+
+function selectWeekType(val) {
+  _formWeekType = val;
+  document.getElementById('fWeekType').value = val;
+  document.querySelectorAll('#fWeekTypeSelector .week-type-opt').forEach(el => {
+    el.classList.toggle('selected', el.dataset.val === val);
+  });
+}
+
+function selectType(val) {
+  _formCourseType = val;
+  document.getElementById('fType').value = val;
+  document.querySelectorAll('#fTypeSelector .week-type-opt').forEach(el => {
+    el.classList.toggle('selected', el.dataset.val === val);
+  });
+}
+
+// ============================================================
+// Week Date Helpers
+// ============================================================
+function getWeekDates() {
+  const today = new Date();
+  const day = today.getDay();
+  const monday = new Date(today);
+  monday.setDate(today.getDate() - (day === 0 ? 6 : day - 1));
+  const dates = [];
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(monday);
+    d.setDate(monday.getDate() + i);
+    dates.push(d);
+  }
+  return dates;
+}
+
+// ============================================================
+// Zootopia Messages
+// ============================================================
+const ZOOTOPIA_MESSAGES = [
+  { emoji: '🦊', title: '厉害了我的宝！', msg: '—— 尼克·王尔德', char: 'Nick Wilde' },
+  { emoji: '🐰', title: '坚持就是胜利！', msg: '—— 朱迪·霍普斯', char: 'Judy Hopps' },
+  { emoji: '🦥', title: '慢...慢...来也很棒！', msg: '—— 闪电', char: 'Flash' },
+  { emoji: '🐘', title: '你天生就是明星！', msg: '—— 大象瑜伽老师', char: 'Nangi' },
+  { emoji: '🦊', title: '狡猾的小天才！', msg: '—— 尼克', char: 'Nick' },
+  { emoji: '🐰', title: '让世界变得更美好！', msg: '—— 朱迪', char: 'Judy' },
+  { emoji: '🦝', title: '大丰收啦！', msg: '—— 小盗', char: 'Duke' },
+  { emoji: '⭐', title: '你是最闪亮的星！', msg: '—— 夏奇羊', char: 'Gazelle' },
+];
+
+function getRandomMessage() {
+  return ZOOTOPIA_MESSAGES[Math.floor(Math.random() * ZOOTOPIA_MESSAGES.length)];
+}
+
+// ============================================================
+// Confetti
+// ============================================================
+function spawnConfetti() {
+  const container = document.getElementById('confettiContainer');
+  const colors = ['#FF8C00', '#4A90D9', '#52C41A', '#FFD700', '#FF4D4F', '#FF69B4', '#8B5CF6', '#00D2FF'];
+  const shapes = ['circle', 'square'];
+
+  for (let i = 0; i < 60; i++) {
+    const piece = document.createElement('div');
+    piece.className = 'confetti-piece';
+    piece.style.left = Math.random() * 100 + '%';
+    piece.style.top = -(Math.random() * 40) + 'px';
+    piece.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+    piece.style.width = (8 + Math.random() * 12) + 'px';
+    piece.style.height = (8 + Math.random() * 12) + 'px';
+    piece.style.borderRadius = shapes[Math.floor(Math.random() * 2)] === 'circle' ? '50%' : '3px';
+    piece.style.animationDuration = (1.5 + Math.random() * 2.5) + 's';
+    piece.style.animationDelay = Math.random() * 0.5 + 's';
+    container.appendChild(piece);
+
+    setTimeout(() => piece.remove(), 3500);
+  }
+}
+
+// ============================================================
+// Celebration
+// ============================================================
+function showCelebration(courseName, points) {
+  const msg = getRandomMessage();
+  const overlay = document.getElementById('celebrationOverlay');
+  document.getElementById('celebEmoji').textContent = msg.emoji;
+  document.getElementById('celebTitle').textContent = msg.title;
+  document.getElementById('celebMsg').textContent = msg.msg;
+  document.getElementById('celebPoints').textContent = '+' + points + ' 分';
+
+  const streak = calculateStreak();
+  const bonusMsg = [];
+  if (streak === 3) bonusMsg.push('🔥 连续3天打卡 +5 额外积分！');
+  if (streak === 7) bonusMsg.push('🌟 连续7天打卡 +20 额外积分！');
+  document.getElementById('celebBonus').textContent = bonusMsg.join(' · ');
+
+  overlay.style.display = 'flex';
+  spawnConfetti();
+}
+
+function closeCelebration() {
+  document.getElementById('celebrationOverlay').style.display = 'none';
+  renderChildMode();
+}
+
+// ============================================================
+// Toast
+// ============================================================
+function showToast(msg) {
+  const existing = document.querySelector('.toast');
+  if (existing) existing.remove();
+  const toast = document.createElement('div');
+  toast.className = 'toast';
+  toast.textContent = msg;
+  document.body.appendChild(toast);
+  setTimeout(() => toast.remove(), 2500);
+}
+
+// ============================================================
+// Mode Switching
+// ============================================================
+let currentMode = 'child';
+
+function switchMode(mode) {
+  if (mode === 'parent' && currentMode !== 'parent') {
+    document.getElementById('passwordModal').style.display = 'flex';
+    document.getElementById('passwordInput').value = '';
+    document.getElementById('passwordError').textContent = '';
+    document.getElementById('passwordInput').focus();
+    window._pendingModeSwitch = 'parent';
+    return;
+  }
+
+  currentMode = mode;
+  document.getElementById('sectionChild').classList.toggle('active', mode === 'child');
+  document.getElementById('sectionParent').classList.toggle('active', mode === 'parent');
+  document.getElementById('btnChildMode').classList.toggle('active', mode === 'child');
+  document.getElementById('btnParentMode').classList.toggle('active', mode === 'parent');
+
+  if (mode === 'child') {
+    renderChildMode();
+  } else {
+    renderParentMode();
+  }
+}
+
+function verifyPassword() {
+  const input = document.getElementById('passwordInput').value;
+  if (input === appData.settings.password) {
+    document.getElementById('passwordModal').style.display = 'none';
+    document.getElementById('passwordError').textContent = '';
+    currentMode = 'parent';
+    document.getElementById('sectionChild').classList.remove('active');
+    document.getElementById('sectionParent').classList.add('active');
+    document.getElementById('btnChildMode').classList.remove('active');
+    document.getElementById('btnParentMode').classList.add('active');
+    renderParentMode();
+  } else {
+    document.getElementById('passwordError').textContent = '❌ 密码错误，请重试';
+    document.getElementById('passwordInput').value = '';
+    document.getElementById('passwordInput').focus();
+  }
+}
+
+function closePasswordModal() {
+  document.getElementById('passwordModal').style.display = 'none';
+  window._pendingModeSwitch = null;
+}
+
+function changePassword() {
+  const newPw = document.getElementById('newPassword').value.trim();
+  if (!newPw) { showToast('请输入新密码'); return; }
+  appData.settings.password = newPw;
+  saveData(appData);
+  document.getElementById('newPassword').value = '';
+  showToast('✅ 密码已更新');
+}
+
+function clearAllData() {
+  if (confirm('确定要清除所有数据并恢复默认吗？此操作不可恢复！')) {
+    if (confirm('再次确认：所有打卡记录和自定义课程都将丢失！')) {
+      appData = {
+        courses: migrateToGroups(migrateSchedules(JSON.parse(JSON.stringify(DEFAULT_COURSES)))),
+        checkins: [],
+        settings: { password: appData.settings.password || '123456' },
+        pointsShop: { settlements: [] }
+      };
+      saveData(appData);
+      showToast('✅ 数据已重置');
+      renderParentMode();
+    }
+  }
+}
+
+// ============================================================
+// CHILD MODE RENDERING
+// ============================================================
+function renderChildMode() {
+  if (currentMode !== 'child') return;
+
+  const now = new Date();
+  const todayDay = getTodayDay();
+  const todayStr = getTodayStr();
+
+  document.getElementById('todayDate').textContent =
+    `${now.getFullYear()}年${now.getMonth()+1}月${now.getDate()}日`;
+  document.getElementById('todayDayName').textContent = DAY_NAMES[todayDay];
+
+  const streak = calculateStreak();
+  const totalPoints = getTotalPoints() + getStreakBonusTotal();
+  document.getElementById('streakBadge').textContent = streak > 0 ? `🔥 ${streak}天` : '🔥 0天';
+  document.getElementById('totalPoints').textContent = totalPoints;
+  document.getElementById('streakDays').textContent = streak;
+
+  // Render child mode points shop card
+  renderChildShopCard();
+  setupChildShopClick();
+
+  const todayCourses = getTodayCourses();
+  document.getElementById('courseCount').textContent = todayCourses.length + '项';
+
+  const todayCoursesEl = document.getElementById('todayCourses');
+  if (todayCourses.length === 0) {
+    todayCoursesEl.innerHTML = `
+      <div class="empty-state">
+        <span class="emoji">🎉</span>
+        <span class="text">今天没有课程安排~<br>好好休息吧！</span>
+      </div>`;
+  } else {
+    todayCoursesEl.innerHTML = todayCourses.map(c => {
+      const checked = isCheckedIn(c.id, todayStr);
+      const bgClass = c.type === 'fixed' ? 'bg-orange' : 'bg-blue';
+      const cardClass = checked ? 'checked-in' : '';
+      let btnClass, btnText, btnDisabled;
+      if (checked) {
+        btnClass = 'done';
+        btnText = '✅ 已打卡';
+        btnDisabled = true;
+      } else {
+        btnClass = 'ready';
+        btnText = '📌 打卡 +' + c.points;
+        btnDisabled = false;
+      }
+      const weekBadge = (c.weekType && c.weekType !== 'every')
+        ? `<span class="badge badge-purple" style="font-size:0.65rem;padding:2px 6px;">${c.weekType==='odd'?'单周':'双周'}</span>` : '';
+      return `
+        <div class="course-card ${cardClass}">
+          <div class="course-emoji ${bgClass}">${c.emoji}</div>
+          <div class="course-info">
+            <div class="course-name">${c.name} ${weekBadge}</div>
+            <div class="course-meta">
+              <span>🕐 ${c.startTime}-${c.endTime}</span>
+              ${c.location ? `<span>📍 ${c.location}</span>` : ''}
+            </div>
+            <div class="course-points">⭐ +${c.points} 积分</div>
+          </div>
+          <button class="checkin-btn ${btnClass}"
+            ${btnDisabled ? 'disabled' : ''}
+            onclick="doCheckIn('${c.id}')">${btnText}</button>
+        </div>`;
+    }).join('');
+  }
+
+  renderWeekView();
+}
+
+function doCheckIn(courseId) {
+  const course = appData.courses.find(c => c.id === courseId);
+  if (!course) return;
+
+  if (!checkIn(courseId)) {
+    showToast('今天已经打过卡啦~');
+    return;
+  }
+
+  showCelebration(course.name, course.points);
+}
+
+function renderWeekView() {
+  const weekDates = getWeekDates();
+  const todayStr = getTodayStr();
+  const todayDay = getTodayDay();
+
+  const weekGrid = document.getElementById('weekGrid');
+  weekGrid.innerHTML = weekDates.map((d, i) => {
+    const dayOfWeek = d.getDay();
+    const dateStr = getDateStr(d);
+    const courses = getCoursesForDay(dayOfWeek);
+    const isToday = dateStr === todayStr;
+    const hasCourses = courses.length > 0;
+
+    const checkedCount = courses.filter(c => isCheckedIn(c.id, dateStr)).length;
+    const allChecked = hasCourses && checkedCount === courses.length;
+
+    return `
+      <div class="week-day ${isToday ? 'today' : ''} ${hasCourses ? 'has-courses' : ''}"
+           style="${allChecked ? 'background:#f0fff0;' : ''}"
+           onclick="showDayDetail(${dayOfWeek}, '${dateStr}')">
+        <div class="dow">${DAY_NAMES_SHORT[dayOfWeek]}</div>
+        <div class="date-num">${d.getDate()}</div>
+        ${hasCourses ? `
+          <div class="course-dots">
+            ${courses.slice(0, 3).map(c =>
+              `<span class="dot ${c.type === 'fixed' ? 'dot-orange' : 'dot-blue'}"></span>`
+            ).join('')}
+            ${courses.length > 3 ? `<span style="font-size:0.6rem;">+${courses.length-3}</span>` : ''}
+          </div>
+        ` : ''}
+      </div>`;
+  }).join('');
+}
+
+function showDayDetail(dayOfWeek, dateStr) {
+  const courses = getCoursesForDay(dayOfWeek);
+  const el = document.getElementById('selectedDayCourses');
+  if (courses.length === 0) {
+    el.innerHTML = `<div class="empty-state"><span class="text">${DAY_NAMES[dayOfWeek]}没有课程</span></div>`;
+    return;
+  }
+  el.innerHTML = `
+    <div style="font-weight:700;font-size:0.85rem;margin-bottom:8px;color:var(--blue);">
+      ${DAY_NAMES[dayOfWeek]} 课程详情
+    </div>
+    ${courses.map(c => {
+      const checked = isCheckedIn(c.id, dateStr);
+      return `
+        <div class="course-list-item" style="${checked ? 'background:#f0fff0;' : ''}">
+          <span class="item-emoji">${c.emoji}</span>
+          <div class="item-info">
+            <div class="item-name">${c.name} ${checked ? '✅' : ''}</div>
+            <div class="item-detail">${c.startTime}-${c.endTime} · +${c.points}分</div>
+          </div>
+        </div>`;
+    }).join('')}
+  `;
+}
+
+// ============================================================
+// PARENT MODE RENDERING
+// ============================================================
+function renderParentMode() {
+  if (currentMode !== 'parent') return;
+  renderCourseGroupList();
+  renderParentWeekView();
+  renderStats();
+  renderPointsShop();
+}
+
+function parentTab(tab) {
+  document.getElementById('tabCourses').classList.toggle('active', tab === 'courses');
+  document.getElementById('tabSchedule').classList.toggle('active', tab === 'schedule');
+  document.getElementById('tabStats').classList.toggle('active', tab === 'stats');
+  document.getElementById('tabShop').classList.toggle('active', tab === 'shop');
+  document.getElementById('tabSettings').classList.toggle('active', tab === 'settings');
+  document.getElementById('panelCourses').style.display = tab === 'courses' ? 'block' : 'none';
+  document.getElementById('panelSchedule').style.display = tab === 'schedule' ? 'block' : 'none';
+  document.getElementById('panelStats').style.display = tab === 'stats' ? 'block' : 'none';
+  document.getElementById('panelShop').style.display = tab === 'shop' ? 'block' : 'none';
+  document.getElementById('panelSettings').style.display = tab === 'settings' ? 'block' : 'none';
+
+  if (tab === 'stats') renderStats();
+  if (tab === 'shop') renderPointsShop();
+  if (tab === 'schedule') renderParentWeekView();
+}
+
+// ============================================================
+// Parent Week View
+// ============================================================
+function renderParentWeekView() {
+  const weekDates = getWeekDates();
+  const todayStr = getTodayStr();
+
+  document.getElementById('parentWeekLabel').textContent = '第' + getCurrentWeekLabel();
+
+  const weekGrid = document.getElementById('parentWeekGrid');
+  weekGrid.innerHTML = weekDates.map((d, i) => {
+    const dayOfWeek = d.getDay();
+    const dateStr = getDateStr(d);
+    const courses = getCoursesForDay(dayOfWeek);
+    const isToday = dateStr === todayStr;
+    const hasCourses = courses.length > 0;
+    const checkedCount = courses.filter(c => isCheckedIn(c.id, dateStr)).length;
+    const allChecked = hasCourses && checkedCount === courses.length;
+
+    return `
+      <div class="week-day ${isToday ? 'today' : ''} ${hasCourses ? 'has-courses' : ''}"
+           style="${allChecked ? 'background:#f0fff0;' : ''}"
+           onclick="showParentDayDetail(${dayOfWeek}, '${dateStr}')">
+        <div class="dow">${DAY_NAMES_SHORT[dayOfWeek]}</div>
+        <div class="date-num">${d.getDate()}</div>
+        ${hasCourses ? `
+          <div class="course-dots">
+            ${courses.slice(0, 3).map(c =>
+              `<span class="dot ${c.type === 'fixed' ? 'dot-orange' : 'dot-blue'}"></span>`
+            ).join('')}
+            ${courses.length > 3 ? `<span style="font-size:0.6rem;">+${courses.length-3}</span>` : ''}
+          </div>
+        ` : ''}
+      </div>`;
+  }).join('');
+}
+
+function showParentDayDetail(dayOfWeek, dateStr) {
+  const courses = getCoursesForDay(dayOfWeek);
+  const el = document.getElementById('parentDayDetail');
+  if (courses.length === 0) {
+    el.innerHTML = `<div class="empty-state"><span class="text">${DAY_NAMES[dayOfWeek]}没有课程</span></div>`;
+    return;
+  }
+  el.innerHTML = `
+    <div style="font-weight:700;font-size:0.85rem;margin-bottom:8px;color:var(--blue);">
+      ${DAY_NAMES[dayOfWeek]} 课程详情 (${dateStr})
+    </div>
+    ${courses.map(c => {
+      const checked = isCheckedIn(c.id, dateStr);
+      return `
+        <div class="course-list-item" style="${checked ? 'background:#f0fff0;' : ''}">
+          <span class="item-emoji">${c.emoji}</span>
+          <div class="item-info">
+            <div class="item-name">${c.name} ${checked ? '✅' : '❌'}</div>
+            <div class="item-detail">${c.startTime}-${c.endTime} · +${c.points}分</div>
+          </div>
+        </div>`;
+    }).join('')}
+  `;
+}
+
+// ============================================================
+// Course Group Card List
+// ============================================================
+function renderCourseGroupList() {
+  const el = document.getElementById('courseGroupList');
+  const groups = getCourseGroups();
+
+  if (groups.length === 0) {
+    el.innerHTML = '<div class="empty-state"><span class="emoji">📚</span><span class="text">还没有课程<br>点击下方按钮添加</span></div>';
+    return;
+  }
+
+  el.innerHTML = groups.map(g => {
+    const bgClass = g.type === 'fixed' ? 'bg-orange' : 'bg-blue';
+    const typeBadge = g.type === 'fixed'
+      ? '<span class="badge badge-orange">固定</span>'
+      : '<span class="badge badge-blue">灵活</span>';
+    const scheduleText = schedulesToSummary(g);
+    const weekTypeLabel = g.weekType === 'odd' ? '单周' : g.weekType === 'even' ? '双周' : '每周';
+    const weekTypeBadge = g.weekType !== 'every'
+      ? `<span class="badge badge-purple" style="font-size:0.7rem;">${weekTypeLabel}</span>` : '';
+
+    return `
+      <div class="course-group-card type-${g.type}" onclick="showCourseForm('${g.groupId}')">
+        <div class="cgc-header">
+          <div class="cgc-emoji ${bgClass}">${g.emoji}</div>
+          <div class="cgc-info">
+            <div class="cgc-name">
+              ${g.name}
+              ${typeBadge}
+              ${weekTypeBadge}
+            </div>
+            <div class="cgc-schedule">📅 ${scheduleText}</div>
+          </div>
+        </div>
+        <div class="cgc-meta">
+          ${g.teacher ? `<span>👩‍🏫 ${g.teacher}</span>` : ''}
+          ${g.location ? `<span>📍 ${g.location}</span>` : ''}
+          <span>⭐ +${g.points}分</span>
+          <span>📋 ${g.days.length}天/周</span>
+        </div>
+        <div class="cgc-actions" onclick="event.stopPropagation()">
+          <button class="cgc-btn-edit" onclick="showCourseForm('${g.groupId}')">✏️ 编辑</button>
+          <button class="cgc-btn-delete" onclick="deleteCourseGroup('${g.groupId}')">🗑️ 删除</button>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+// ============================================================
+// Course Form (Group-based with per-day schedules)
+// ============================================================
+function showCourseForm(groupId) {
+  const modal = document.getElementById('courseFormModal');
+  const isEdit = !!groupId;
+
+  document.getElementById('formTitle').textContent = isEdit ? '编辑课程' : '添加课程';
+  document.getElementById('editGroupId').value = groupId || '';
+  document.getElementById('deleteBtnWrap').style.display = isEdit ? 'block' : 'none';
+
+  document.getElementById('currentWeekNum').textContent = getCurrentWeekLabel();
+
+  if (isEdit) {
+    const groups = getCourseGroups();
+    const group = groups.find(g => g.groupId === groupId);
+    if (group) {
+      document.getElementById('fName').value = group.name;
+      document.getElementById('fEmoji').value = group.emoji;
+      selectType(group.type);
+      document.getElementById('fPoints').value = group.points;
+      document.getElementById('fTeacher').value = group.teacher || '';
+      document.getElementById('fLocation').value = group.location || '';
+      selectWeekType(group.weekType || 'every');
+
+      // Build _formDayTimes from group.schedules
+      _formDayTimes = {};
+      if (group.schedules && group.schedules.length > 0) {
+        group.schedules.forEach(s => {
+          _formDayTimes[s.day] = { startTime: s.startTime, endTime: s.endTime };
+        });
+      }
+      // Set days from schedules (may differ from group.days for backward compat)
+      const schedDays = Object.keys(_formDayTimes).map(Number);
+      setFormDays(schedDays.length > 0 ? schedDays : group.days);
+    }
+  } else {
+    document.getElementById('fName').value = '';
+    document.getElementById('fEmoji').value = '';
+    selectType('fixed');
+    _formDayTimes = { 1: { startTime: '13:30', endTime: '16:30' } };
+    setFormDays([1]);
+    selectWeekType('every');
+    document.getElementById('fPoints').value = '10';
+    document.getElementById('fTeacher').value = '';
+    document.getElementById('fLocation').value = '';
+  }
+
+  modal.style.display = 'flex';
+  setTimeout(() => document.getElementById('fName').focus(), 100);
+}
+
+function closeCourseForm(event) {
+  if (event && event.target !== document.getElementById('courseFormModal')) return;
+  document.getElementById('courseFormModal').style.display = 'none';
+}
+
+function saveCourseGroup() {
+  const groupId = document.getElementById('editGroupId').value;
+  const name = document.getElementById('fName').value.trim();
+  const emoji = document.getElementById('fEmoji').value.trim() || '📚';
+  const type = _formCourseType;
+  const weekType = _formWeekType;
+  const points = parseInt(document.getElementById('fPoints').value) || 0;
+  const teacher = document.getElementById('fTeacher').value.trim();
+  const location = document.getElementById('fLocation').value.trim();
+
+  if (!name) { showToast('请输入课程名称'); return; }
+  if (_formSelectedDays.length === 0) { showToast('请选择至少一个上课日期'); return; }
+
+  // Build schedules array from _formDayTimes
+  const schedules = _formSelectedDays.map(day => {
+    const dt = _formDayTimes[day] || { startTime: '13:30', endTime: '16:30' };
+    return { day, startTime: dt.startTime, endTime: dt.endTime };
+  });
+
+  if (groupId) {
+    // EDIT: remove all entries in this group, then recreate
+    appData.courses = appData.courses.filter(c => c.groupId !== groupId);
+    schedules.forEach(s => {
+      const daySched = schedules.find(sc => sc.day === s.day) || s;
+      appData.courses.push({
+        id: 'c_' + Date.now().toString(36) + '_' + Math.random().toString(36).substr(2, 6),
+        groupId: groupId,
+        name, emoji, type, day: s.day,
+        startTime: s.startTime, endTime: s.endTime,
+        weekType, points, teacher, location,
+        schedules: JSON.parse(JSON.stringify(schedules))
+      });
+    });
+  } else {
+    // ADD: create new group
+    const newGroupId = 'g_' + Date.now().toString(36) + '_' + Math.random().toString(36).substr(2, 8);
+    schedules.forEach(s => {
+      appData.courses.push({
+        id: 'c_' + Date.now().toString(36) + '_' + Math.random().toString(36).substr(2, 6),
+        groupId: newGroupId,
+        name, emoji, type, day: s.day,
+        startTime: s.startTime, endTime: s.endTime,
+        weekType, points, teacher, location,
+        schedules: JSON.parse(JSON.stringify(schedules))
+      });
+    });
+  }
+
+  saveData(appData);
+  document.getElementById('courseFormModal').style.display = 'none';
+  renderParentMode();
+  showToast('✅ 课程已保存');
+}
+
+function deleteCourseGroupFromForm() {
+  const groupId = document.getElementById('editGroupId').value;
+  if (groupId && confirm('确定要删除这个课程吗？')) {
+    appData.courses = appData.courses.filter(c => c.groupId !== groupId);
+    const remainingIds = new Set(appData.courses.map(c => c.id));
+    appData.checkins = appData.checkins.filter(c => remainingIds.has(c.courseId));
+    saveData(appData);
+    document.getElementById('courseFormModal').style.display = 'none';
+    renderParentMode();
+    showToast('🗑️ 课程已删除');
+  }
+}
+
+function deleteCourseGroup(groupId) {
+  if (confirm('确定要删除这个课程吗？相关的打卡记录也会被清理。')) {
+    appData.courses = appData.courses.filter(c => c.groupId !== groupId);
+    const remainingIds = new Set(appData.courses.map(c => c.id));
+    appData.checkins = appData.checkins.filter(c => remainingIds.has(c.courseId));
+    saveData(appData);
+    renderParentMode();
+    showToast('🗑️ 课程已删除');
+  }
+}
+
+function resetDefaults() {
+  if (confirm('确定要恢复默认课程数据吗？自定义课程将被替换。')) {
+    appData.courses = migrateToGroups(migrateSchedules(JSON.parse(JSON.stringify(DEFAULT_COURSES))));
+    saveData(appData);
+    renderParentMode();
+    showToast('✅ 已恢复默认课程');
+  }
+}
+
+// ============================================================
+// Statistics
+// ============================================================
+function renderStats() {
+  const el = document.getElementById('statDashboard');
+  const totalPoints = getTotalPoints() + getStreakBonusTotal();
+  const totalCheckins = appData.checkins.length;
+  const streak = calculateStreak();
+  const streakBonus = getStreakBonusTotal();
+
+  const todayStr = getTodayStr();
+  const todayCourses = getTodayCourses();
+  const todayChecked = todayCourses.filter(c => isCheckedIn(c.id, todayStr)).length;
+  const todayRate = todayCourses.length > 0 ? Math.round((todayChecked / todayCourses.length) * 100) : 0;
+
+  const weekDates = getWeekDates();
+  let weekTotalCourses = 0;
+  let weekCheckedCourses = 0;
+  weekDates.forEach(d => {
+    const day = d.getDay();
+    const courses = getCoursesForDay(day);
+    const dateStr = getDateStr(d);
+    weekTotalCourses += courses.length;
+    weekCheckedCourses += courses.filter(c => isCheckedIn(c.id, dateStr)).length;
+  });
+  const weekRate = weekTotalCourses > 0 ? Math.round((weekCheckedCourses / weekTotalCourses) * 100) : 0;
+
+  const now = new Date();
+  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+  let monthTotal = 0;
+  let monthChecked = 0;
+  for (let d = new Date(monthStart); d <= now; d.setDate(d.getDate() + 1)) {
+    const day = d.getDay();
+    const dateStr = getDateStr(d);
+    const courses = getCoursesForDay(day);
+    monthTotal += courses.length;
+    monthChecked += courses.filter(c => isCheckedIn(c.id, dateStr)).length;
+  }
+  const monthRate = monthTotal > 0 ? Math.round((monthChecked / monthTotal) * 100) : 0;
+
+  const last30 = [];
+  for (let i = 29; i >= 0; i--) {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    const ds = getDateStr(d);
+    const day = d.getDay();
+    const courses = getCoursesForDay(day);
+    const checked = courses.filter(c => isCheckedIn(c.id, ds)).length;
+    last30.push({ date: ds, dayName: DAY_NAMES_SHORT[day], total: courses.length, checked });
+  }
+
+  const courseCheckinCounts = {};
+  appData.courses.forEach(c => { courseCheckinCounts[c.id] = { name: c.name, emoji: c.emoji, count: 0 }; });
+  appData.checkins.forEach(c => {
+    if (courseCheckinCounts[c.courseId]) {
+      courseCheckinCounts[c.courseId].count++;
+    }
+  });
+  const topCourses = Object.values(courseCheckinCounts)
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 5);
+
+  el.innerHTML = `
+    <div class="stats-row">
+      <div class="stat-card gold">
+        <div class="stat-icon">⭐</div>
+        <div class="stat-value">${totalPoints}</div>
+        <div class="stat-label">总积分 (含奖励 +${streakBonus})</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">📝</div>
+        <div class="stat-value">${totalCheckins}</div>
+        <div class="stat-label">总打卡次数</div>
+      </div>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-card fire">
+        <div class="stat-icon">🔥</div>
+        <div class="stat-value">${streak}</div>
+        <div class="stat-label">当前连续天数</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">📅</div>
+        <div class="stat-value">${todayRate}%</div>
+        <div class="stat-label">今日完成率</div>
+      </div>
+    </div>
+
+    <div class="stat-block">
+      <div class="stat-block-title">📊 本周完成率</div>
+      <div class="stat-big">${weekRate}%</div>
+      <div class="stat-sub">${weekCheckedCourses}/${weekTotalCourses} 项已完成</div>
+      <div class="stat-bar"><div class="stat-bar-fill blue" style="width:${weekRate}%"></div></div>
+    </div>
+
+    <div class="stat-block">
+      <div class="stat-block-title">📊 本月完成率</div>
+      <div class="stat-big">${monthRate}%</div>
+      <div class="stat-sub">${monthChecked}/${monthTotal} 项已完成</div>
+      <div class="stat-bar"><div class="stat-bar-fill green" style="width:${monthRate}%"></div></div>
+    </div>
+
+    <div class="stat-block">
+      <div class="stat-block-title">🏆 最常打卡课程</div>
+      ${topCourses.map((c, i) => `
+        <div style="display:flex;align-items:center;gap:8px;padding:4px 0;font-size:0.85rem;">
+          <span>${['🥇','🥈','🥉','4️⃣','5️⃣'][i]}</span>
+          <span>${c.emoji}</span>
+          <span style="flex:1;">${c.name}</span>
+          <span style="font-weight:700;">${c.count}次</span>
+        </div>
+      `).join('')}
+      ${topCourses.length === 0 ? '<div style="font-size:0.8rem;color:var(--text-secondary);">还没有打卡记录</div>' : ''}
+    </div>
+
+    <div class="stat-block">
+      <div class="stat-block-title">📅 近30天打卡日历</div>
+      <div style="display:flex;flex-wrap:wrap;gap:3px;">
+        ${last30.map(d => {
+          let bgColor = '#eee';
+          if (d.total > 0 && d.checked === d.total) bgColor = '#52C41A';
+          else if (d.checked > 0) bgColor = '#FFB347';
+          else if (d.total > 0) bgColor = '#FFCDD2';
+          return `<span title="${d.date}: ${d.checked}/${d.total}"
+            style="width:16px;height:16px;border-radius:3px;background:${bgColor};display:inline-block;cursor:pointer;"
+            onclick="showToast('${d.date}: ${d.checked}/${d.total} 完成')"></span>`;
+        }).join('')}
+      </div>
+      <div style="display:flex;gap:12px;margin-top:8px;font-size:0.7rem;color:var(--text-secondary);">
+        <span>🟢 全部完成</span><span>🟠 部分完成</span><span>🔴 未完成</span><span>⬜ 无课程</span>
+      </div>
+    </div>
+  `;
+}
+
+// ============================================================
+// POINTS SHOP (积分商城)
+// ============================================================
+
+function getCurrentPeriod() {
+  const now = new Date();
+  const month = now.getMonth(); // 0-based
+  const year = now.getFullYear();
+
+  // Two-month periods: [0,1], [2,3], [4,5], [6,7], [8,9], [10,11]
+  const periodStartMonth = Math.floor(month / 2) * 2;
+  const periodEndMonth = periodStartMonth + 1;
+
+  const start = new Date(year, periodStartMonth, 1);
+  const end = new Date(year, periodEndMonth + 1, 0); // last day of end month
+  end.setHours(23, 59, 59, 999);
+
+  const months = ['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'];
+  const label = months[periodStartMonth] + '-' + months[periodEndMonth];
+
+  return { start, end, label, periodKey: `${year}-${periodStartMonth}` };
+}
+
+function getPeriodStats(periodStart, periodEnd) {
+  // Count total required courses and checked courses in the period
+  let totalRequired = 0;
+  let totalChecked = 0;
+  const dailyStatus = {}; // dateStr -> 'checked' | 'missed' | 'no_course'
+
+  const d = new Date(periodStart);
+  const now = new Date();
+  const endDate = now < periodEnd ? now : periodEnd;
+
+  while (d <= endDate) {
+    const dateStr = getDateStr(d);
+    const day = d.getDay();
+    const courses = getCoursesForDayAll(day); // all courses regardless of weekType
+    const checked = courses.filter(c => isCheckedIn(c.id, dateStr)).length;
+
+    if (courses.length > 0) {
+      totalRequired += courses.length;
+      totalChecked += checked;
+      dailyStatus[dateStr] = (checked === courses.length) ? 'checked' : 'missed';
+    } else {
+      dailyStatus[dateStr] = 'no_course';
+    }
+    d.setDate(d.getDate() + 1);
+  }
+
+  const rate = totalRequired > 0 ? totalChecked / totalRequired : 0;
+  return { totalRequired, totalChecked, rate, dailyStatus };
+}
+
+function getCoursesForDayAll(day) {
+  // Get all courses for a day, ignoring weekType (for points shop counting)
+  return appData.courses.filter(c => c.day === day);
+}
+
+function getTier(rate) {
+  if (rate >= 1.0) return { tier: 'gold', emoji: '🥇', name: '全勤奖', reward: '¥200 礼物', condition: '连续两月全勤打卡' };
+  if (rate >= 0.8) return { tier: 'silver', emoji: '🥈', name: '优秀奖', reward: '¥100 礼物', condition: '打卡率 ≥ 80%' };
+  if (rate >= 0.5) return { tier: 'bronze', emoji: '🥉', name: '一般奖', reward: '¥50 礼物', condition: '打卡率 ≥ 50%' };
+  return { tier: 'none', emoji: '📋', name: '未达标', reward: '无奖励', condition: '打卡率 < 50%' };
+}
+
+function getTierBarClass(tier) {
+  if (tier === 'gold') return 'gold';
+  if (tier === 'silver') return 'silver';
+  if (tier === 'bronze') return 'bronze';
+  return 'low';
+}
+
+function isPeriodSettled(periodKey) {
+  return appData.pointsShop.settlements.some(s => s.periodKey === periodKey);
+}
+
+function settleCurrentPeriod() {
+  const period = getCurrentPeriod();
+
+  if (isPeriodSettled(period.periodKey)) {
+    showToast('⚠️ 当前周期已结算');
+    return;
+  }
+
+  // Check if period is over
+  const now = new Date();
+  if (now < period.end) {
+    const daysLeft = Math.ceil((period.end - now) / (1000 * 60 * 60 * 24));
+    if (!confirm(`当前周期尚未结束（还剩 ${daysLeft} 天），确定要提前结算吗？`)) return;
+  }
+
+  const stats = getPeriodStats(period.start, period.end);
+  const tierInfo = getTier(stats.rate);
+
+  const settlement = {
+    periodKey: period.periodKey,
+    periodLabel: period.label,
+    periodStart: getDateStr(period.start),
+    periodEnd: getDateStr(period.end),
+    tier: tierInfo.tier,
+    emoji: tierInfo.emoji,
+    name: tierInfo.name,
+    reward: tierInfo.reward,
+    rate: Math.round(stats.rate * 10000) / 100,
+    totalRequired: stats.totalRequired,
+    totalChecked: stats.totalChecked,
+    settledAt: new Date().toISOString()
+  };
+
+  appData.pointsShop.settlements.push(settlement);
+  saveData(appData);
+
+  const tierNames = { gold: '🥇 全勤奖', silver: '🥈 优秀奖', bronze: '🥉 一般奖', none: '📋 未达标' };
+  showToast(`✅ ${period.label} 已结算: ${tierNames[tierInfo.tier]} ${tierInfo.reward}`);
+  renderPointsShop();
+}
+
+function renderPointsShop() {
+  const el = document.getElementById('pointsShopContent');
+  const period = getCurrentPeriod();
+  const now = new Date();
+
+  // Calculate days left
+  const daysLeft = now < period.end ? Math.ceil((period.end - now) / (1000 * 60 * 60 * 24)) : 0;
+  const daysTotal = Math.ceil((period.end - period.start) / (1000 * 60 * 60 * 24)) + 1;
+  const daysPassed = daysTotal - daysLeft;
+
+  const stats = getPeriodStats(period.start, period.end);
+  const tierInfo = getTier(stats.rate);
+  const ratePercent = Math.round(stats.rate * 10000) / 100;
+  const isSettled = isPeriodSettled(period.periodKey);
+  const canSettle = now >= period.end || daysLeft <= 0;
+
+  // Find current settlement if exists
+  const currentSettlement = appData.pointsShop.settlements.find(s => s.periodKey === period.periodKey);
+
+  // Build calendar
+  const calHtml = buildPeriodCalendar(period.start, period.end, stats.dailyStatus);
+
+  // Build settlement history
+  const historyHtml = buildSettlementHistory();
+
+  let tierDisplay;
+  if (currentSettlement) {
+    tierDisplay = `
+      <div class="shop-tier-display">
+        <div class="tier-emoji">${currentSettlement.emoji}</div>
+        <div class="tier-name">${currentSettlement.name}</div>
+        <div class="tier-reward">🎁 ${currentSettlement.reward}</div>
+        <div class="tier-condition">打卡率 ${currentSettlement.rate}% · ${currentSettlement.totalChecked}/${currentSettlement.totalRequired}</div>
+      </div>`;
+  } else {
+    tierDisplay = `
+      <div class="shop-tier-display">
+        <div class="tier-emoji">${tierInfo.emoji}</div>
+        <div class="tier-name">预估: ${tierInfo.name}</div>
+        <div class="tier-reward">🎁 ${tierInfo.reward}</div>
+        <div class="tier-condition">${tierInfo.condition}</div>
+      </div>`;
+  }
+
+  el.innerHTML = `
+    <!-- Period Header -->
+    <div class="shop-period-header">
+      <div class="period-label">📅 当前结算周期</div>
+      <div class="period-title">${period.label}</div>
+      <div class="period-days-left">
+        ${isSettled ? '✅ 已结算' : (daysLeft > 0 ? `⏳ 还剩 ${daysLeft} 天` : '🔔 可以结算了！')}
+      </div>
+    </div>
+
+    <!-- Progress Section -->
+    <div class="shop-progress-section">
+      ${tierDisplay}
+
+      <div class="shop-progress-bar">
+        <div class="shop-progress-bar-fill ${getTierBarClass(currentSettlement ? currentSettlement.tier : tierInfo.tier)}"
+             style="width:${Math.min(ratePercent, 100)}%"></div>
+      </div>
+
+      <div class="shop-stats-row">
+        <div class="shop-stat">
+          <div class="shop-stat-val" style="color:var(--blue);">${ratePercent}%</div>
+          <div class="shop-stat-lbl">当前打卡率</div>
+        </div>
+        <div class="shop-stat">
+          <div class="shop-stat-val">${stats.totalChecked}</div>
+          <div class="shop-stat-lbl">已打卡</div>
+        </div>
+        <div class="shop-stat">
+          <div class="shop-stat-val">${stats.totalRequired}</div>
+          <div class="shop-stat-lbl">应打卡</div>
+        </div>
+      </div>
+
+      <!-- Tier thresholds -->
+      <div style="margin-top:10px;font-size:0.7rem;color:var(--text-secondary);text-align:center;">
+        🥇 全勤 100% &nbsp;|&nbsp; 🥈 优秀 80% &nbsp;|&nbsp; 🥉 一般 50%
+      </div>
+
+      ${!isSettled ? `
+        <button class="settle-btn" ${!canSettle ? 'disabled' : ''}
+          onclick="settleCurrentPeriod()">
+          ${canSettle ? '💰 结算本期奖励' : '⏳ 周期未结束，无法结算'}
+        </button>
+      ` : ''}
+    </div>
+
+    <!-- Daily Calendar -->
+    <div class="card">
+      <div class="card-header">
+        <div class="icon green">📅</div>
+        <div class="title">每日打卡日历</div>
+      </div>
+      ${calHtml}
+    </div>
+
+    <!-- Settlement History -->
+    <div class="card" style="margin-top:14px;">
+      <div class="card-header">
+        <div class="icon orange">📋</div>
+        <div class="title">结算历史</div>
+      </div>
+      ${historyHtml}
+    </div>
+
+    <!-- Tier Rules -->
+    <div class="card" style="margin-top:14px;">
+      <div class="card-header">
+        <div class="icon gold">🏆</div>
+        <div class="title">奖励规则（两月结算）</div>
+      </div>
+      <div style="font-size:0.82rem;line-height:1.8;">
+        <div>🥇 <b>全勤奖</b> — 连续两月100%打卡 → 🎁 ¥200 礼物</div>
+        <div>🥈 <b>优秀奖</b> — 打卡率 ≥ 80% → 🎁 ¥100 礼物</div>
+        <div>🥉 <b>一般奖</b> — 打卡率 ≥ 50% → 🎁 ¥50 礼物</div>
+        <div style="margin-top:4px;color:var(--text-secondary);font-size:0.75rem;">
+          📌 仅统计有课程安排的日期，无课程日不计入
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function buildPeriodCalendar(start, end, dailyStatus) {
+  // Build a calendar grid showing all days in the period
+  const DAY_HEADERS = ['日', '一', '二', '三', '四', '五', '六'];
+
+  let html = '<div class="shop-calendar">';
+
+  // Day headers
+  DAY_HEADERS.forEach(h => {
+    html += `<div class="cal-day-header">${h}</div>`;
+  });
+
+  // Find the first day of the first week
+  const firstDay = new Date(start);
+  const startDow = firstDay.getDay();
+
+  // Add empty cells for days before period start
+  for (let i = 0; i < startDow; i++) {
+    html += '<div class="cal-day"></div>';
+  }
+
+  // Add each day in the period
+  const d = new Date(start);
+  const now = new Date();
+  const todayStr = getDateStr(now);
+
+  while (d <= end) {
+    const dateStr = getDateStr(d);
+    const status = dailyStatus[dateStr] || 'future';
+    const isToday = dateStr === todayStr;
+    const dayNum = d.getDate();
+
+    let cls = 'cal-day ';
+    let title = dateStr;
+    if (status === 'checked') { cls += 'checked'; title += ' ✅ 已完成'; }
+    else if (status === 'missed') { cls += 'missed'; title += ' ❌ 未完成'; }
+    else if (status === 'no_course') { cls += 'no-course'; title += ' 无课程'; }
+    else { cls += 'future'; title += ' 未到来'; }
+
+    if (isToday) {
+      html += `<div class="${cls}" title="${title}" style="border:2px solid var(--orange);font-weight:800;">${dayNum}</div>`;
+    } else {
+      html += `<div class="${cls}" title="${title}">${dayNum}</div>`;
+    }
+
+    d.setDate(d.getDate() + 1);
+  }
+
+  html += '</div>';
+
+  // Legend
+  html += `
+    <div class="shop-legend">
+      <span>🟢 已完成</span>
+      <span>🔴 未完成</span>
+      <span>⬜ 无课程</span>
+      <span>⬜ 未到来</span>
+    </div>`;
+
+  return html;
+}
+
+function buildSettlementHistory() {
+  const settlements = [...appData.pointsShop.settlements].reverse();
+
+  if (settlements.length === 0) {
+    return '<div class="empty-state"><span class="emoji">📋</span><span class="text">还没有结算记录</span></div>';
+  }
+
+  return settlements.map(s => `
+    <div class="settlement-history-item">
+      <div class="settle-tier">${s.emoji}</div>
+      <div class="settle-info">
+        <div class="settle-period">${s.periodLabel} · ${s.name}</div>
+        <div class="settle-detail">
+          打卡率 ${s.rate}% · ${s.totalChecked}/${s.totalRequired}
+          · ${new Date(s.settledAt).toLocaleDateString('zh-CN')}
+        </div>
+      </div>
+      <div class="settle-reward">${s.reward}</div>
+    </div>
+  `).join('');
+}
+
+// ============================================================
+// Child Mode: Simplified Points Shop Card
+// ============================================================
+function renderChildShopCard() {
+  const period = getCurrentPeriod();
+  const stats = getPeriodStats(period.start, period.end);
+  const tierInfo = getTier(stats.rate);
+  const ratePercent = Math.round(stats.rate * 10000) / 100;
+  const isSettled = isPeriodSettled(period.periodKey);
+
+  // Find settlement if exists
+  const settlement = appData.pointsShop.settlements.find(s => s.periodKey === period.periodKey);
+
+  let emoji, status, hint;
+  const shortStatus = ratePercent + '%';
+
+  if (settlement) {
+    emoji = settlement.emoji;
+    status = settlement.name;
+    hint = '积分商城';
+  } else {
+    emoji = tierInfo.emoji;
+    status = ratePercent + '%';
+    hint = '积分商城';
+  }
+
+  document.getElementById('childShopEmoji').textContent = emoji;
+  document.getElementById('childShopStatus').textContent = status;
+  document.getElementById('childShopHint').textContent = hint;
+}
+
+// Child mode shop detail overlay
+function showChildShopDetail() {
+  const period = getCurrentPeriod();
+  const stats = getPeriodStats(period.start, period.end);
+  const tierInfo = getTier(stats.rate);
+  const ratePercent = Math.round(stats.rate * 10000) / 100;
+  const isSettled = isPeriodSettled(period.periodKey);
+  const settlement = appData.pointsShop.settlements.find(s => s.periodKey === period.periodKey);
+
+  const overlay = document.createElement('div');
+  overlay.id = 'childShopOverlay';
+  overlay.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.5);z-index:1000;display:flex;align-items:flex-end;justify-content:center;';
+
+  const sheet = document.createElement('div');
+  sheet.style.cssText = 'background:#fff;width:100%;max-width:500px;border-radius:20px 20px 0 0;max-height:90vh;overflow-y:auto;padding:8px 0 30px;box-shadow:0 -4px 20px rgba(0,0,0,0.15);';
+
+  let html = '<div class="modal-handle"></div>';
+  html += '<div style="text-align:center;padding:10px 20px 20px;">';
+  html += '<div style="font-size:48px;margin-bottom:8px;">🎁</div>';
+  html += '<h2 style="margin:0 0 4px;font-size:22px;font-weight:700;">积分商城</h2>';
+  html += '<div style="font-size:13px;color:#999;">' + period.label + '</div>';
+  html += '</div>';
+
+  // Points + streak inline
+  html += '<div style="display:flex;gap:12px;padding:0 20px 16px;">';
+  html += '<div style="flex:1;background:#FFF3E0;border-radius:12px;padding:14px;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,0.06);">';
+  html += '<div style="font-size:32px;font-weight:700;color:#FF8C00;">' + (appData.totalPoints || 0) + '</div>';
+  html += '<div style="font-size:12px;color:#888;margin-top:2px;">总积分 ⭐</div></div>';
+  html += '<div style="flex:1;background:#FFF0F0;border-radius:12px;padding:14px;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,0.06);">';
+  html += '<div style="font-size:32px;font-weight:700;color:#FF6B6B;">' + (appData.streak || 0) + '</div>';
+  html += '<div style="font-size:12px;color:#888;margin-top:2px;">连续打卡 🔥</div></div>';
+  html += '</div>';
+
+  // Progress bar
+  html += '<div style="padding:0 20px 16px;">';
+  html += '<div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px;color:#555;">';
+  html += '<span>📊 打卡进度</span><span>' + (stats.checked || 0) + '/' + (stats.total || 0) + '天 (' + ratePercent + '%)</span></div>';
+  html += '<div style="height:14px;background:#eee;border-radius:7px;overflow:hidden;box-shadow:inset 0 1px 2px rgba(0,0,0,0.08);">';
+  html += '<div style="height:100%;width:' + Math.min(ratePercent, 100) + '%;background:linear-gradient(90deg,#FF8C00,#4A90D9);border-radius:7px;transition:width 0.5s;"></div></div>';
+  html += '</div>';
+
+  // Tier cards
+  const tiers = [
+    { emoji: '🥇', name: '全勤奖', reward: '¥200 礼品', need: '100%', rate: 100, color: '#FF8C00' },
+    { emoji: '🥈', name: '优秀奖', reward: '¥100 礼品', need: '≥80%', rate: 80, color: '#888' },
+    { emoji: '🥉', name: '鼓励奖', reward: '¥50 礼品', need: '≥50%', rate: 50, color: '#B8860B' }
+  ];
+
+  html += '<div style="padding:0 20px 16px;">';
+  html += '<div style="font-size:14px;font-weight:600;margin-bottom:8px;color:#333;">🏆 奖励档位</div>';
+  for (const t of tiers) {
+    const achieved = ratePercent >= t.rate;
+    const isCurrent = tierInfo.tier === ['gold','silver','bronze'][tiers.indexOf(t)];
+    const bg = achieved ? '#F0FFF0' : '#f8f8f8';
+    const border = isCurrent ? '2px solid ' + t.color : '2px solid transparent';
+    html += '<div style="display:flex;align-items:center;gap:10px;padding:10px 12px;margin-bottom:6px;border-radius:10px;background:' + bg + ';border:' + border + ';">';
+    html += '<span style="font-size:24px;">' + t.emoji + '</span>';
+    html += '<div style="flex:1;"><div style="font-weight:600;font-size:14px;color:#333;">' + t.name + '</div><div style="font-size:12px;color:#888;">' + t.reward + ' · 需' + t.need + '打卡率</div></div>';
+    html += '<span style="font-size:18px;">' + (achieved ? '✅' : (isCurrent ? '⭐' : '')) + '</span></div>';
+  }
+  html += '</div>';
+
+  if (settlement) {
+    html += '<div style="padding:0 20px 16px;text-align:center;font-size:16px;color:#333;">';
+    html += '🎉 ' + settlement.name + '！获得 ' + settlement.reward + '</div>';
+  }
+
+  html += '<div style="padding:0 20px 0;">';
+  html += '<button class="btn btn-primary" onclick="closeChildShop()" style="width:100%;padding:14px;font-size:16px;border:none;border-radius:12px;background:linear-gradient(135deg,#FF8C00,#4A90D9);color:#fff;font-weight:600;cursor:pointer;">知道了 👍</button>';
+  html += '</div>';
+
+  sheet.innerHTML = html;
+  overlay.appendChild(sheet);
+
+  overlay.addEventListener('click', function(e) {
+    if (e.target === overlay) closeChildShop();
+  });
+
+  document.body.appendChild(overlay);
+}
+
+// Expose to global scope for onclick
+window.showChildShopDetail = showChildShopDetail;
+window.closeChildShop = closeChildShop;
+
+// Also attach click handler after render
+function setupChildShopClick() {
+  const el = document.getElementById('childShopCard');
+  if (el) {
+    el.onclick = function() { showChildShopDetail(); };
+  }
+}
+
+function closeChildShop() {
+  const el = document.getElementById('childShopOverlay');
+  if (el) el.remove();
+}
+
+// Override Escape to also close child shop
+const origKeydown = document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    closeChildShop();
+  }
+}, { once: true });
+
+// ============================================================
+// Init
+// ============================================================
+function init() {
+  renderChildMode();
+}
+
+document.addEventListener('DOMContentLoaded', init);
+
+setInterval(() => {
+  if (currentMode === 'child') renderChildMode();
+}, 60000);
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    document.getElementById('passwordModal').style.display = 'none';
+    document.getElementById('courseFormModal').style.display = 'none';
+    document.getElementById('celebrationOverlay').style.display = 'none';
+  }
+});
+
+console.log('🦊🐰 疯狂课程表 · Zootopia Scheduler 已就绪！');
+console.log('默认家长密码: 123456');
+console.log('✨ 已升级：支持每日不同时间段编辑');
+console.log('🎁 新增：积分商城（两月结算奖励）');
+console.log('📋 课程管理：卡片式编辑，每个日期独立设置时间');
+</script>
+
+</body>
+</html>
